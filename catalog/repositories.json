@@ -374,7 +374,7 @@
     {
       "name": "postgres",
       "url": "https://github.com/groovemap-music/postgres",
-      "description": "GrooveMap's PostgreSQL image: the official postgres:18-alpine image with pgvector added.",
+      "description": "GrooveMap's PostgreSQL image: PostgreSQL 19, the official postgres:19-alpine image with pgvector added, released as v19.0.0.",
       "responsibilities": ["Build and publish the one PostgreSQL image GrooveMap runs", "Pin the PostgreSQL base and the pgvector release"],
       "relationships": [{ "repository": "deployment", "kind": "deployed-by" }],
       "homepage": null,
