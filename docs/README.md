@@ -18,7 +18,7 @@ maintained current state.
 - [ADR 0009: Native identity and provider aliases](adr/0009-native-identity-and-provider-aliases.md)
 - [ADR 0010: First-party events, consent, and deletion closure](adr/0010-first-party-events-consent-and-deletion.md)
 - [ADR 0011: Catalog identifiers, manufacturing credits, and release country](adr/0011-catalog-identifiers-and-manufacturing-credits.md)
-- [ADR 0012: Catalog graph engine and the PostgreSQL SQL/PGQ evaluation](adr/0012-postgresql-property-graph-migration.md) records the 2026-10-02 amendment that keeps Neo4j authoritative after SQL/PGQ was reverted from PostgreSQL 19.
+- [ADR 0012: Catalog graph engine and the PostgreSQL SQL/PGQ evaluation](adr/0012-postgresql-property-graph-migration.md) records the 2026-10-02 amendment that keeps Neo4j authoritative after SQL/PGQ was reverted from PostgreSQL 19, and the 2026-11-30 amendment that lifts the PostgreSQL 19 image hold.
 - [ADR 0013: pgvector in PostgreSQL for catalog embeddings](adr/0013-pgvector-catalog-embeddings.md)
 - [ADR 0014: Ownership of cross-catalog release-edition candidates](adr/0014-cross-catalog-edition-candidates.md)
 - [ADR 0015: Valkey replaces Redis](adr/0015-valkey-replaces-redis.md)

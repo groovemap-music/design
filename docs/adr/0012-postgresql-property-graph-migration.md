@@ -1,6 +1,6 @@
 # ADR 0012: Catalog graph engine and the PostgreSQL SQL/PGQ evaluation
 
-- Status: Accepted; amended 2026-09-25; active decision amended 2026-10-02
+- Status: Accepted; amended 2026-09-25; active decision amended 2026-10-02; PostgreSQL 19 image hold lifted 2026-11-30
 
 ## Context
 
@@ -268,6 +268,35 @@ Deferred to their own records:
   administrative surface should show is a `catalog-api` decision rather than an engine one.
 
 ## Amendments
+
+### 2026-11-30: the PostgreSQL 19 image hold is lifted; Neo4j remains authoritative
+
+The rollout section above prepares the deployment change to PostgreSQL 19 and holds it until two
+conditions are met: a generally available PostgreSQL 19 image, and a major-version upgrade runbook
+for the existing Compose volume. By operator decision on 2026-11-30, that hold is lifted.
+
+- **The generally available image exists.** `groovemap-music/postgres`
+  [v19.0.0](https://github.com/groovemap-music/postgres/tree/v19.0.0) is published from
+  [pull request 7](https://github.com/groovemap-music/postgres/pull/7), commit `bf1976b`. Its base
+  is
+  `postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f`,
+  and the published GHCR image digest is
+  `sha256:50ccd5ec793f379be274e447de3aa2adaa0a958249f00182d3bafddc74c40c0f`.
+- **The upgrade runbook is in progress, not complete.** `deployment` work item
+  `gm-deployment-zdf7`, part of `gm-deployment-vi9y`, covers a rehearsed PostgreSQL 18 to 19
+  `pg_upgrade --copy` into a new volume, with rollback to the retained PostgreSQL 18 volume.
+
+Lifting the hold releases the deployment change to proceed. It does not make a PostgreSQL 18 data
+directory startable on PostgreSQL 19, which needs a major-version upgrade and not an image swap.
+In `gm-deployment-vi9y`, the runbook lands before `gm-deployment-kcs8` promotes the image in
+`deployment` and guards against starting PostgreSQL 19 on a PostgreSQL 18 volume. This record
+does not state that any environment has been upgraded.
+
+Only the image hold changes. This is adoption of PostgreSQL 19 as a relational engine, which the
+2026-10-02 amendment below leaves subject to its own compatibility and upgrade gates. Neo4j stays
+the graph backend and remains authoritative for graph reads and writes. No property graph is
+activated: that amendment's forbidden actions and its evidence gate for any reconsideration are
+unchanged, including that PostgreSQL 19 general availability alone cannot reopen the decision.
 
 ### 2026-10-02: PostgreSQL 19 SQL/PGQ was reverted; Neo4j remains authoritative
 
