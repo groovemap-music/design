@@ -27,13 +27,18 @@ maintained current state.
 - [ADR 0018: The operations console is one authenticated, data-driven shell](adr/0018-operations-console-single-shell.md) records the authenticated single shell, the `catalog-api` session boundary, VictoriaMetrics history with 90-day retention, and retirement of the PostgreSQL metrics tables. The Overview uses an entity by consumer matrix as its primary view, with run progress and an ETA headline as a secondary view, and the flow diagram is not adopted.
 - [ADR 0019: Placement and evidence boundaries for metadata and collection prototypes](adr/0019-metadata-and-collection-prototype-boundaries.md) places eight bounded prototypes on existing owners and surfaces, separates catalog, owner, and operator evidence, and keeps production candidate generation and launch separately gated.
 - [ADR 0020: MusicBrainz tag to Discogs genre and style lookup (mb-tag-genre/v1)](adr/0020-mb-tag-genre-lookup.md) records a reviewed, versioned offline lookup from MusicBrainz tags to the Discogs genre and style tree: string match first, then two pinned model proposals, with every model-proposed genre reviewed by a person and no model call outside an offline batch.
-- [ADR 0025: No Cover Art Archive ingestion (NO-GO)](adr/0025-cover-art-archive-ingestion-no-go.md)
-  records that no right to use the images was found, that coverage and identity fit are
-  unmeasured, the permissions that would reopen the provider, and the open operator decisions.
 - [ADR 0021: No Apple Music ingestion (NO-GO)](adr/0021-apple-music-ingestion-no-go.md) records
   that the public terms reviewed do not permit Apple Music as catalog enrichment, that its
   incremental value is unmeasured, the written permission that would reopen the provider, and the
   open operator decisions.
+- [ADR 0022: setlist.fm is not ingested](adr/0022-setlistfm-not-ingested.md) records the NO-GO, the empty approved scope, the unresolved operator decisions, and the two written licences that would reopen the provider.
+- [ADR 0023: No Last.fm ingestion (NO-GO, defer)](adr/0023-lastfm-ingestion-no-go.md) records that no intended GrooveMap use of Last.fm data is cleared under the published terms, that its coverage and value are unmeasured, the written permission and licence that would reopen the provider, and the open operator decisions.
+- [ADR 0024: TheAudioDB is not ingested](adr/0024-theaudiodb-not-ingested.md) records the NO-GO on integrating TheAudioDB, why the published terms do not establish GrooveMap's use, its unmeasured value, and the written permission and operator decisions that would reopen it.
+- [ADR 0025: No Cover Art Archive ingestion (NO-GO)](adr/0025-cover-art-archive-ingestion-no-go.md)
+  records that no right to use the images was found, that coverage and identity fit are
+  unmeasured, the permissions that would reopen the provider, and the open operator decisions.
+- [ADR 0026: No SecondHandSongs ingestion (NO-GO)](adr/0026-secondhandsongs-ingestion-no-go.md) records that no permitted path exists to acquire or use the data, that coverage and value are not measured, and the licences and operator questions that would reopen the provider.
+- [ADR 0027: No Spotify ingestion (NO-GO)](adr/0027-spotify-ingestion-no-go.md) records the NO-GO on Spotify as a data provider: no permitted path was established, coverage was not measured, and only written permission or a material change to the public terms reopens it. Links to Spotify from other sources are not decided.
 - [Prototype integration readiness and release evidence](programs/prototype-integration-readiness.md) records published API/schema revisions, acknowledged coordination status, reserved future integration seats, consumer waits, and the separate promotion and exposure gates.
 
 ## Provider research
