@@ -83,6 +83,10 @@ maintained current state.
   records the NO-GO on ingesting TheAudioDB content for serving or redistribution under the
   published terms, the image and text rights conflicts, and the open operator and provider
   questions.
+- [TheAudioDB coverage and identity fit](spikes/gm-design-j57h-theaudiodb-fit.md)
+  records the measurement as BLOCKED on access rights (verdict NO-GO, sample size zero), with the
+  proposed thresholds, the unexecuted sample design, and what would unblock a run. It is not a
+  coverage finding.
 
 ## Verification reports
 
