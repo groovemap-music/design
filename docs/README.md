@@ -45,6 +45,10 @@ maintained current state.
 
 ## Design spikes
 
+- [SecondHandSongs acquisition and reuse boundaries](spikes/gm-design-ftwk-secondhandsongs-rights.md)
+  records the NO-GO on acquiring SecondHandSongs data without written authorization and a
+  commercial licence, the conflict between its published licence statements, and the open
+  operator questions.
 - [Shared delivery and batch-processing contract](spikes/gm-design-erl.1-delivery-contract.md)
   records the bounded GO decision for a shared settlement policy and a Discogs-only batch engine.
 - [pgvector footprint on a shared PostgreSQL 19 instance](spikes/gm-design-chw.1-pgvector-shared-footprint.md)
