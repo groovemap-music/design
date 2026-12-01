@@ -80,6 +80,11 @@ maintained current state.
 - [Non-Latin candidate recall with a realistic candidate pool](spikes/gm-design-e0b.1-nonlatin-identity.md)
   records the narrow, uneven GO, reported as exact artist and label aggregates against the bar.
 
+- [Cover Art Archive coverage and identity fit](spikes/gm-design-1hm4-cover-art-archive-fit.md)
+  records a NO-GO with the measurement blocked on access rights: no coverage or precision was
+  measured. It keeps the planned sample, proposed thresholds, and what would unblock the run, and
+  rests on the [acquisition and reuse boundaries](spikes/gm-design-epff-cover-art-archive-rights.md).
+
 ## Verification reports
 
 - [Repowise defect-risk refresh — 2026-09-14](audits/repowise-defect-risk-2026-09-14.md)
