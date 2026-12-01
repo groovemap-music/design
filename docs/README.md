@@ -49,6 +49,13 @@ maintained current state.
 
 ## Design spikes
 
+- [SecondHandSongs coverage and identity fit](spikes/gm-design-kbki-secondhandsongs-fit.md)
+  records the measurement as blocked on access rights (NO-GO, nothing sampled), with the
+  proposed thresholds, sample plan, entity mappings, and unblocking conditions.
+- [SecondHandSongs acquisition and reuse boundaries](spikes/gm-design-ftwk-secondhandsongs-rights.md)
+  records the NO-GO on acquiring SecondHandSongs data without written authorization and a
+  commercial licence, the conflict between its published licence statements, and the open
+  operator questions.
 - [setlist.fm acquisition and reuse boundaries](spikes/gm-design-235o-setlistfm-rights.md)
   records the NO-GO on ingestion under the published terms (non-commercial use, short-period
   caching only, no redistribution right), the identity-mapping gaps, and the open maintainer
