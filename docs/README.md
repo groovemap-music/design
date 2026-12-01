@@ -45,6 +45,9 @@ maintained current state.
 
 ## Design spikes
 
+- [Apple Music acquisition and reuse boundaries](spikes/gm-design-kgbx-apple-music-rights.md)
+  records the NO-GO on Apple Music as catalog enrichment under the public terms, the unknowns,
+  and an open operator decision on how the evidence was retrieved.
 - [Shared delivery and batch-processing contract](spikes/gm-design-erl.1-delivery-contract.md)
   records the bounded GO decision for a shared settlement policy and a Discogs-only batch engine.
 - [pgvector footprint on a shared PostgreSQL 19 instance](spikes/gm-design-chw.1-pgvector-shared-footprint.md)
