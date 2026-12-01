@@ -27,6 +27,9 @@ maintained current state.
 - [ADR 0018: The operations console is one authenticated, data-driven shell](adr/0018-operations-console-single-shell.md) records the authenticated single shell, the `catalog-api` session boundary, VictoriaMetrics history with 90-day retention, and retirement of the PostgreSQL metrics tables. The Overview uses an entity by consumer matrix as its primary view, with run progress and an ETA headline as a secondary view, and the flow diagram is not adopted.
 - [ADR 0019: Placement and evidence boundaries for metadata and collection prototypes](adr/0019-metadata-and-collection-prototype-boundaries.md) places eight bounded prototypes on existing owners and surfaces, separates catalog, owner, and operator evidence, and keeps production candidate generation and launch separately gated.
 - [ADR 0020: MusicBrainz tag to Discogs genre and style lookup (mb-tag-genre/v1)](adr/0020-mb-tag-genre-lookup.md) records a reviewed, versioned offline lookup from MusicBrainz tags to the Discogs genre and style tree: string match first, then two pinned model proposals, with every model-proposed genre reviewed by a person and no model call outside an offline batch.
+- [ADR 0025: No Cover Art Archive ingestion (NO-GO)](adr/0025-cover-art-archive-ingestion-no-go.md)
+  records that no right to use the images was found, that coverage and identity fit are
+  unmeasured, the permissions that would reopen the provider, and the open operator decisions.
 - [ADR 0021: No Apple Music ingestion (NO-GO)](adr/0021-apple-music-ingestion-no-go.md) records
   that the public terms reviewed do not permit Apple Music as catalog enrichment, that its
   incremental value is unmeasured, the written permission that would reopen the provider, and the
@@ -104,6 +107,11 @@ maintained current state.
   records the maintainer's GO on a 3D WebGL renderer for concept A.
 - [Non-Latin candidate recall with a realistic candidate pool](spikes/gm-design-e0b.1-nonlatin-identity.md)
   records the narrow, uneven GO, reported as exact artist and label aggregates against the bar.
+
+- [Cover Art Archive coverage and identity fit](spikes/gm-design-1hm4-cover-art-archive-fit.md)
+  records a NO-GO with the measurement blocked on access rights: no coverage or precision was
+  measured. It keeps the planned sample, proposed thresholds, and what would unblock the run, and
+  rests on the [acquisition and reuse boundaries](spikes/gm-design-epff-cover-art-archive-rights.md).
 - [Spotify coverage and identity fit](spikes/gm-design-ck64-spotify-fit.md) records the
   measurement as BLOCKED on access rights (NO-GO): nothing was measured. It keeps the proposed
   sample and thresholds and what would unblock a run, and rests on the
