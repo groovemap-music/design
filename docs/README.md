@@ -30,6 +30,10 @@ maintained current state.
 - [ADR 0025: No Cover Art Archive ingestion (NO-GO)](adr/0025-cover-art-archive-ingestion-no-go.md)
   records that no right to use the images was found, that coverage and identity fit are
   unmeasured, the permissions that would reopen the provider, and the open operator decisions.
+- [ADR 0021: No Apple Music ingestion (NO-GO)](adr/0021-apple-music-ingestion-no-go.md) records
+  that the public terms reviewed do not permit Apple Music as catalog enrichment, that its
+  incremental value is unmeasured, the written permission that would reopen the provider, and the
+  open operator decisions.
 - [Prototype integration readiness and release evidence](programs/prototype-integration-readiness.md) records published API/schema revisions, acknowledged coordination status, reserved future integration seats, consumer waits, and the separate promotion and exposure gates.
 
 ## Provider research
@@ -48,6 +52,27 @@ maintained current state.
 
 ## Design spikes
 
+- [SecondHandSongs coverage and identity fit](spikes/gm-design-kbki-secondhandsongs-fit.md)
+  records the measurement as blocked on access rights (NO-GO, nothing sampled), with the
+  proposed thresholds, sample plan, entity mappings, and unblocking conditions.
+- [SecondHandSongs acquisition and reuse boundaries](spikes/gm-design-ftwk-secondhandsongs-rights.md)
+  records the NO-GO on acquiring SecondHandSongs data without written authorization and a
+  commercial licence, the conflict between its published licence statements, and the open
+  operator questions.
+- [setlist.fm acquisition and reuse boundaries](spikes/gm-design-235o-setlistfm-rights.md)
+  records the NO-GO on ingestion under the published terms (non-commercial use, short-period
+  caching only, no redistribution right), the identity-mapping gaps, and the open maintainer
+  questions.
+- [setlist.fm coverage and identity fit](spikes/gm-design-qozh-setlistfm-fit.md) records the
+  measurement as BLOCKED on access rights (nothing sampled or measured), with the proposed
+  thresholds and sample design, the identity and schema gaps, and what would unblock it.
+- [Apple Music coverage and identity fit](spikes/gm-design-9frs-apple-music-fit.md)
+  records the measurement as blocked on access rights (NO-GO, with incremental value
+  unmeasured), the unevaluated sample design and thresholds, the missing recording identity,
+  and what would unblock it.
+- [Apple Music acquisition and reuse boundaries](spikes/gm-design-kgbx-apple-music-rights.md)
+  records the NO-GO on Apple Music as catalog enrichment under the public terms, the unknowns,
+  and an open operator decision on how the evidence was retrieved.
 - [Shared delivery and batch-processing contract](spikes/gm-design-erl.1-delivery-contract.md)
   records the bounded GO decision for a shared settlement policy and a Discogs-only batch engine.
 - [pgvector footprint on a shared PostgreSQL 19 instance](spikes/gm-design-chw.1-pgvector-shared-footprint.md)
@@ -87,6 +112,25 @@ maintained current state.
   records a NO-GO with the measurement blocked on access rights: no coverage or precision was
   measured. It keeps the planned sample, proposed thresholds, and what would unblock the run, and
   rests on the [acquisition and reuse boundaries](spikes/gm-design-epff-cover-art-archive-rights.md).
+- [Spotify coverage and identity fit](spikes/gm-design-ck64-spotify-fit.md) records the
+  measurement as BLOCKED on access rights (NO-GO): nothing was measured. It keeps the proposed
+  sample and thresholds and what would unblock a run, and rests on the
+  [Spotify rights spike](spikes/gm-design-n66m-spotify-rights.md).
+- [Last.fm acquisition and reuse boundaries](spikes/gm-design-0lwb-lastfm-rights.md)
+  records the NO-GO (defer) on Last.fm data: noncommercial API terms, a 100 MB total cap, no
+  sublicensing, and a proposed agreement that has not been sent.
+- [Last.fm coverage and identity fit](spikes/gm-design-rjjo-lastfm-fit.md) records the
+  measurement as blocked on those rights, with a NO-GO (defer): no request was made and
+  nothing was measured. It keeps the sample design, the proposed thresholds, and what would
+  unblock a run.
+- [TheAudioDB acquisition and reuse boundaries](spikes/gm-design-7vqn-theaudiodb-rights.md)
+  records the NO-GO on ingesting TheAudioDB content for serving or redistribution under the
+  published terms, the image and text rights conflicts, and the open operator and provider
+  questions.
+- [TheAudioDB coverage and identity fit](spikes/gm-design-j57h-theaudiodb-fit.md)
+  records the measurement as BLOCKED on access rights (verdict NO-GO, sample size zero), with the
+  proposed thresholds, the unexecuted sample design, and what would unblock a run. It is not a
+  coverage finding.
 
 ## Verification reports
 
