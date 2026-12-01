@@ -38,6 +38,8 @@ Commercial use is broadly permitted for CC0 data, but a provider can offer diffe
 
 **Apple’s feed route has changed.** The current Enterprise Partner Feed page says Apple Music and iTunes Music data are no longer available through EPF and directs app developers to Apple Music Feed. Use that current notice rather than the older EPF description farther down the same page. [Current feed notice](https://performance-partners.apple.com/epf)
 
+**Apple Music is not an ingestion source.** [ADR 0021](../adr/0021-apple-music-ingestion-no-go.md) records the NO-GO on Apple Music catalog enrichment and the written permission that would reopen it.
+
 ## License definitions
 
 | Term | Commercial meaning |
