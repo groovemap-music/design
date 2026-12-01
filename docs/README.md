@@ -79,6 +79,9 @@ maintained current state.
   records the maintainer's GO on a 3D WebGL renderer for concept A.
 - [Non-Latin candidate recall with a realistic candidate pool](spikes/gm-design-e0b.1-nonlatin-identity.md)
   records the narrow, uneven GO, reported as exact artist and label aggregates against the bar.
+- [Last.fm acquisition and reuse boundaries](spikes/gm-design-0lwb-lastfm-rights.md)
+  records the NO-GO (defer) on Last.fm data: noncommercial API terms, a 100 MB total cap, no
+  sublicensing, and a proposed agreement that has not been sent.
 
 ## Verification reports
 
