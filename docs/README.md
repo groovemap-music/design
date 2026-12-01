@@ -97,6 +97,13 @@ maintained current state.
   records the maintainer's GO on a 3D WebGL renderer for concept A.
 - [Non-Latin candidate recall with a realistic candidate pool](spikes/gm-design-e0b.1-nonlatin-identity.md)
   records the narrow, uneven GO, reported as exact artist and label aggregates against the bar.
+- [Last.fm acquisition and reuse boundaries](spikes/gm-design-0lwb-lastfm-rights.md)
+  records the NO-GO (defer) on Last.fm data: noncommercial API terms, a 100 MB total cap, no
+  sublicensing, and a proposed agreement that has not been sent.
+- [Last.fm coverage and identity fit](spikes/gm-design-rjjo-lastfm-fit.md) records the
+  measurement as blocked on those rights, with a NO-GO (defer): no request was made and
+  nothing was measured. It keeps the sample design, the proposed thresholds, and what would
+  unblock a run.
 - [TheAudioDB acquisition and reuse boundaries](spikes/gm-design-7vqn-theaudiodb-rights.md)
   records the NO-GO on ingesting TheAudioDB content for serving or redistribution under the
   published terms, the image and text rights conflicts, and the open operator and provider
