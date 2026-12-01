@@ -45,6 +45,10 @@ maintained current state.
 
 ## Design spikes
 
+- [Apple Music coverage and identity fit](spikes/gm-design-9frs-apple-music-fit.md)
+  records the measurement as blocked on access rights (NO-GO, with incremental value
+  unmeasured), the unevaluated sample design and thresholds, the missing recording identity,
+  and what would unblock it.
 - [Apple Music acquisition and reuse boundaries](spikes/gm-design-kgbx-apple-music-rights.md)
   records the NO-GO on Apple Music as catalog enrichment under the public terms, the unknowns,
   and an open operator decision on how the evidence was retrieved.
