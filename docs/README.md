@@ -82,6 +82,10 @@ maintained current state.
 - [Last.fm acquisition and reuse boundaries](spikes/gm-design-0lwb-lastfm-rights.md)
   records the NO-GO (defer) on Last.fm data: noncommercial API terms, a 100 MB total cap, no
   sublicensing, and a proposed agreement that has not been sent.
+- [Last.fm coverage and identity fit](spikes/gm-design-rjjo-lastfm-fit.md) records the
+  measurement as blocked on those rights, with a NO-GO (defer): no request was made and
+  nothing was measured. It keeps the sample design, the proposed thresholds, and what would
+  unblock a run.
 
 ## Verification reports
 
