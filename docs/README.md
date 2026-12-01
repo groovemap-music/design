@@ -49,6 +49,13 @@ maintained current state.
 
 ## Design spikes
 
+- [setlist.fm acquisition and reuse boundaries](spikes/gm-design-235o-setlistfm-rights.md)
+  records the NO-GO on ingestion under the published terms (non-commercial use, short-period
+  caching only, no redistribution right), the identity-mapping gaps, and the open maintainer
+  questions.
+- [setlist.fm coverage and identity fit](spikes/gm-design-qozh-setlistfm-fit.md) records the
+  measurement as BLOCKED on access rights (nothing sampled or measured), with the proposed
+  thresholds and sample design, the identity and schema gaps, and what would unblock it.
 - [Apple Music coverage and identity fit](spikes/gm-design-9frs-apple-music-fit.md)
   records the measurement as blocked on access rights (NO-GO, with incremental value
   unmeasured), the unevaluated sample design and thresholds, the missing recording identity,
