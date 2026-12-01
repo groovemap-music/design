@@ -79,6 +79,10 @@ maintained current state.
   records the maintainer's GO on a 3D WebGL renderer for concept A.
 - [Non-Latin candidate recall with a realistic candidate pool](spikes/gm-design-e0b.1-nonlatin-identity.md)
   records the narrow, uneven GO, reported as exact artist and label aggregates against the bar.
+- [Spotify coverage and identity fit](spikes/gm-design-ck64-spotify-fit.md) records the
+  measurement as BLOCKED on access rights (NO-GO): nothing was measured. It keeps the proposed
+  sample and thresholds and what would unblock a run, and rests on the
+  [Spotify rights spike](spikes/gm-design-n66m-spotify-rights.md).
 
 ## Verification reports
 
