@@ -45,6 +45,10 @@ maintained current state.
 
 ## Design spikes
 
+- [setlist.fm acquisition and reuse boundaries](spikes/gm-design-235o-setlistfm-rights.md)
+  records the NO-GO on ingestion under the published terms (non-commercial use, short-period
+  caching only, no redistribution right), the identity-mapping gaps, and the open maintainer
+  questions.
 - [Shared delivery and batch-processing contract](spikes/gm-design-erl.1-delivery-contract.md)
   records the bounded GO decision for a shared settlement policy and a Discogs-only batch engine.
 - [pgvector footprint on a shared PostgreSQL 19 instance](spikes/gm-design-chw.1-pgvector-shared-footprint.md)
