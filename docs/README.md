@@ -49,6 +49,9 @@ maintained current state.
   records the NO-GO on ingestion under the published terms (non-commercial use, short-period
   caching only, no redistribution right), the identity-mapping gaps, and the open maintainer
   questions.
+- [setlist.fm coverage and identity fit](spikes/gm-design-qozh-setlistfm-fit.md) records the
+  measurement as BLOCKED on access rights (nothing sampled or measured), with the proposed
+  thresholds and sample design, the identity and schema gaps, and what would unblock it.
 - [Shared delivery and batch-processing contract](spikes/gm-design-erl.1-delivery-contract.md)
   records the bounded GO decision for a shared settlement policy and a Discogs-only batch engine.
 - [pgvector footprint on a shared PostgreSQL 19 instance](spikes/gm-design-chw.1-pgvector-shared-footprint.md)
