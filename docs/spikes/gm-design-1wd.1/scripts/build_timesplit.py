@@ -36,7 +36,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-import orjson
+import meteorjson
 
 from normalize import barcode_key, catno_key, script_bucket, title_key
 
@@ -44,7 +44,7 @@ from normalize import barcode_key, catno_key, script_bucket, title_key
 def iter_snapshot(path: str):
     with gzip.open(path, "rb") as f:
         for line in f:
-            yield orjson.loads(line)
+            yield meteorjson.loads(line)
 
 
 def is_dev(mbid: str, dev_mod: int) -> bool:
@@ -111,7 +111,7 @@ def main() -> None:
     with gzip.open(out / "later_records.jsonl.gz", "wb") as f:
         for rec in iter_snapshot(args.late):
             if rec["native_id"] in queries:
-                f.write(orjson.dumps(rec) + b"\n")
+                f.write(meteorjson.dumps(rec) + b"\n")
 
     fanin = Counter(q["target_discogs_id"] for q in queries.values())
     stats["targets_linked_from_multiple_queries"] = sum(1 for c in fanin.values() if c > 1)

@@ -1,0 +1,33 @@
+{
+  "baseline_runtime_revision": "6e84fe9acfd9551bd3bba2f2e78fef0ec1ef38ef",
+  "active_runtime_revision": "a81314453ac6d72870d415567d0fac330e5a9278",
+  "unchanged_git_blobs": {
+    "src/common/credit_roles.py": "e8ccc3a2ec27aa79cc48e59d7e2c10d858d7a582",
+    "src/common/media.py": "95a8b897ab47378ce81cd4932301cb2b0f154795",
+    "src/common/media_taxonomy/__init__.py": "a3b4f0e0437377f7913073b8eafea212251581dd",
+    "src/common/media_taxonomy/media-taxonomy.json": "35da6c6b334c770c054d26b5808cc28c12d0c058",
+    "src/common/media_taxonomy/source.json": "75bc1d898d0d9ac3599a8653f2536306f9e2cdae",
+    "tests/fixtures/media/discogs-2xlp-gatefold-reissue.json": "ab407c73b1e68193624924500d6437b5fe98e3c0",
+    "tests/fixtures/media/discogs-7-inch-45-single.json": "c1bbca9120d881cffd816432239b56ab642a1557",
+    "tests/fixtures/media/discogs-all-media-flag.json": "6f34222c73fc76e19d4c0b8243a5ef8a9f071053",
+    "tests/fixtures/media/discogs-api-flat-descriptions.json": "4eedff0549370037395b77ada544ebaa43552701",
+    "tests/fixtures/media/discogs-box-set-cd-and-vinyl.json": "a62ed08f8a9045829aa89c423bc9b583d3e86254",
+    "tests/fixtures/media/discogs-file-flac.json": "119014c7cd2db389ce631ce3d44f5387132d7822",
+    "tests/fixtures/media/discogs-hybrid-sacd.json": "4f2ead9e230af065ed4da6a57b7587964820676c",
+    "tests/fixtures/media/discogs-no-formats.json": "4464a49a5cc278fc2863df8b9fbbeee7a17cc7f4",
+    "tests/fixtures/media/discogs-shellac-10-inch.json": "a81d459363b0b8c178c218a8f9699e013b0a42ca",
+    "tests/fixtures/media/discogs-single-description-string.json": "3bbb8ff91b7f3f7dc80edbeb535d5dae415fdbc4",
+    "tests/fixtures/media/discogs-unknown-format.json": "3a6d2a96c7fd447cf76405ae4c9055a5c2160fb2",
+    "tests/fixtures/media/discogs-vinyl-size-unknown.json": "27e31351b11d594f90a1f4d2228630db23cd1285",
+    "tests/fixtures/media/musicbrainz-12-inch-vinyl.json": "0b9e7f54a57013b3da4734faada5394a615b01da",
+    "tests/fixtures/media/musicbrainz-digital-media.json": "53c18df7d3fd7d74f0905ea1c15569b34ab95d28",
+    "tests/fixtures/media/musicbrainz-missing-format.json": "e46028b94dedb90a765894fc2ff5db3e8ae5f897",
+    "tests/fixtures/media/musicbrainz-multi-medium-cd-dvd.json": "b3351f42cfe3c06585da2f3acdbe95fab4d0bde6",
+    "tests/fixtures/media/musicbrainz-other-medium.json": "9bca3c753beaed87c16f6d35419d2ae3da8db528",
+    "tests/fixtures/media/musicbrainz-parent-vinyl-unresolved.json": "19261cb53de5cc81a58e619306e2d831c364bc5f",
+    "tests/fixtures/media/musicbrainz-unknown-format.json": "950516f95b0ae5e5cfa0e5c49ac468dbe57051c3",
+    "tests/test_credit_roles.py": "950e064f4c61b2b66fc23bff3a7d8e19615743eb",
+    "tests/test_media.py": "8b6e089bd071daf165293d0cddce9421f0441571"
+  },
+  "evidence": "These runtime vocabularies and fixtures are byte-identical at both immutable revisions. The active pin changes dependency security; the original experiment and results remain historical."
+}

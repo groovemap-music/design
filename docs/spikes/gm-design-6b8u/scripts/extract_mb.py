@@ -27,7 +27,7 @@ import gzip
 import re
 import sys
 
-import orjson
+import meteorjson
 
 
 ENTITY = {"release": "release", "release-group": "master", "artist": "artist", "label": "label"}
@@ -79,7 +79,7 @@ def main() -> None:
         for line in sys.stdin.buffer:
             if not line.strip():
                 continue
-            text = row(args.kind, orjson.loads(line))
+            text = row(args.kind, meteorjson.loads(line))
             rows += 1
             linked += text.split("\t")[1] != ""
             out.write(text + "\n")

@@ -28,7 +28,7 @@ import time
 from collections import defaultdict
 from typing import Any
 
-import orjson
+import meteorjson
 from neo4j import READ_ACCESS, GraphDatabase, Query
 
 # Today's Explore, copied from catalog-api api/queries/neo4j_queries.py
@@ -139,7 +139,7 @@ def timed(session, cypher: str, params: dict[str, Any], timeout: float) -> tuple
     summary = result.consume()
     wall = (time.perf_counter() - started) * 1000
     server = (summary.result_available_after or 0) + (summary.result_consumed_after or 0)
-    return wall, float(server), len(records), len(orjson.dumps([r.data() for r in records], default=str))
+    return wall, float(server), len(records), len(meteorjson.dumps([r.data() for r in records], default=str))
 
 
 def nearest_rank(values: list[float], q: float) -> float:
@@ -208,7 +208,7 @@ def main() -> None:
         }
         result["bands"][band]["failures"] = dict(failures.get(band, {}))
     with open(args.out, "wb") as handle:
-        handle.write(orjson.dumps(result, option=orjson.OPT_INDENT_2 | orjson.OPT_SORT_KEYS) + b"\n")
+        handle.write(meteorjson.dumps(result, option=meteorjson.OPT_INDENT_2 | meteorjson.OPT_SORT_KEYS) + b"\n")
 
 
 if __name__ == "__main__":
