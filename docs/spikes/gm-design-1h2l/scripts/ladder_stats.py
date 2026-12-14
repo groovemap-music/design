@@ -18,7 +18,7 @@ from __future__ import annotations
 import sys
 from typing import Any
 
-import orjson
+import meteorjson
 
 from load_db import connect
 
@@ -257,7 +257,7 @@ def main() -> None:
     con = connect(db)
     result = ladder_stats(con)
     with open(out, "wb") as handle:
-        handle.write(orjson.dumps(result, option=orjson.OPT_INDENT_2 | orjson.OPT_SORT_KEYS) + b"\n")
+        handle.write(meteorjson.dumps(result, option=meteorjson.OPT_INDENT_2 | meteorjson.OPT_SORT_KEYS) + b"\n")
 
 
 if __name__ == "__main__":

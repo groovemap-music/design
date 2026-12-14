@@ -32,7 +32,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass
 from typing import Any
 
-import orjson
+import meteorjson
 
 # A single-number budget N means N per plane, with the credit plane capped here.
 CREDIT_PLANE_CAP = 48
@@ -310,7 +310,7 @@ def _rollup(states: list[str]) -> str:
 
 
 def payload_bytes(payload: dict[str, Any]) -> int:
-    return len(orjson.dumps(payload))
+    return len(meteorjson.dumps(payload))
 
 
 # ---------------------------------------------------------------------------
@@ -401,7 +401,7 @@ def main() -> None:
         }
         print(band, len(artists), file=sys.stderr, flush=True)
     with open(args.out, "wb") as handle:
-        handle.write(orjson.dumps(result, option=orjson.OPT_INDENT_2 | orjson.OPT_SORT_KEYS) + b"\n")
+        handle.write(meteorjson.dumps(result, option=meteorjson.OPT_INDENT_2 | meteorjson.OPT_SORT_KEYS) + b"\n")
 
 
 if __name__ == "__main__":

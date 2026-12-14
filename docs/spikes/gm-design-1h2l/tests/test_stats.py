@@ -87,7 +87,7 @@ def test_payload_driver_end_to_end(fixture_db, tmp_path):
     import subprocess
     import sys
 
-    import orjson
+    import meteorjson
 
     from conftest import SCRIPTS
 
@@ -96,7 +96,7 @@ def test_payload_driver_end_to_end(fixture_db, tmp_path):
         [sys.executable, "payload_model.py", str(fixture_db), str(out), "--sample", "5", "--budgets", "0,48,3/12/16", "--sample-out", str(sample)],
         cwd=SCRIPTS, check=True, capture_output=True,
     )
-    result = orjson.loads(out.read_bytes())
+    result = meteorjson.loads(out.read_bytes())
     assert result["bands"]["1-9"]["artists"] == 3
     assert result["bands"]["largest10"]["artists"] == 3
     assert result["bands"]["10-99"]["by_budget"]["0"] is None

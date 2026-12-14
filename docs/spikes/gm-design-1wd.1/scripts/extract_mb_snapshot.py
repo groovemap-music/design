@@ -23,7 +23,7 @@ import gzip
 import sys
 import time
 
-import orjson
+import meteorjson
 
 from mb_record import compact
 
@@ -39,8 +39,8 @@ def main() -> None:
     with gzip.open(args.out, "wb", compresslevel=3) as out:
         for line in sys.stdin.buffer:
             try:
-                rec = compact(orjson.loads(line))
-            except orjson.JSONDecodeError:
+                rec = compact(meteorjson.loads(line))
+            except meteorjson.JSONDecodeError:
                 stats["parse_errors"] += 1
                 continue
             stats["scanned"] += 1
@@ -50,14 +50,14 @@ def main() -> None:
                     stats["multi_discogs_release_link"] += 1
             elif rec["discogs_master_links"]:
                 stats["discogs_master_link_only"] += 1
-            out.write(orjson.dumps(rec) + b"\n")
+            out.write(meteorjson.dumps(rec) + b"\n")
             if stats["scanned"] % 250000 == 0:
                 rate = stats["scanned"] / (time.time() - started)
-                print(f"...{orjson.dumps(stats).decode()} {rate:.0f} rec/s", file=sys.stderr, flush=True)
+                print(f"...{meteorjson.dumps(stats).decode()} {rate:.0f} rec/s", file=sys.stderr, flush=True)
             if args.max_scan and stats["scanned"] >= args.max_scan:
                 break
     stats["seconds"] = round(time.time() - started)
-    print(f"DONE {orjson.dumps(stats).decode()}", file=sys.stderr)
+    print(f"DONE {meteorjson.dumps(stats).decode()}", file=sys.stderr)
 
 
 if __name__ == "__main__":

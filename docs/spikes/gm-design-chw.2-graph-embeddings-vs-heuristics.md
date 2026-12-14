@@ -7,6 +7,12 @@ Spike: `gm-design-chw.2`
 Epic: `gm-design-chw`  
 Decision: `gm-design-chw.4`
 
+Dependency remediation (2026-12-14): the executable harness now uses meteorjson and the
+patched shared runtime at `a8131445`. Its media/credit vocabulary and fixtures are
+[byte-identical to the recorded baseline](gm-design-chw.2/runtime-vocabulary-baseline.json).
+The measurements and license inventory below remain historical. See the
+[current JSON dependency notices](THIRD_PARTY_NOTICES.md).
+
 ## Question
 
 The question is whether learned graph embeddings over the artist, release, label, and

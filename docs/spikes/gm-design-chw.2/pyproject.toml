@@ -12,7 +12,8 @@ dependencies = [
     "torch-geometric",
     "torch-cluster",
     "setuptools",
-    "groovemap-runtime @ git+https://github.com/groovemap-music/python-libraries.git@6e84fe9acfd9551bd3bba2f2e78fef0ec1ef38ef",
+    "meteorjson==3.13.0",
+    "groovemap-runtime @ git+https://github.com/groovemap-music/python-libraries.git@a81314453ac6d72870d415567d0fac330e5a9278",
     "pyg-lib",
 ]
 

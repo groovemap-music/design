@@ -36,7 +36,7 @@ import subprocess
 import sys
 from collections import defaultdict
 
-import orjson
+import meteorjson
 
 from latency import ANONYMOUS, QUERIES, params_for
 
@@ -146,7 +146,7 @@ def main() -> None:
         },
     }
     with open(args.out, "wb") as handle:
-        handle.write(orjson.dumps(result, option=orjson.OPT_INDENT_2 | orjson.OPT_SORT_KEYS) + b"\n")
+        handle.write(meteorjson.dumps(result, option=meteorjson.OPT_INDENT_2 | meteorjson.OPT_SORT_KEYS) + b"\n")
 
 
 if __name__ == "__main__":

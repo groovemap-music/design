@@ -19,7 +19,7 @@ import gzip
 import sys
 import time
 
-import orjson
+import meteorjson
 
 from mb_links import count_discogs_links, find_discogs_id
 
@@ -64,8 +64,8 @@ def main() -> None:
     with gzip.open(args.out, "wt", compresslevel=3, encoding="utf-8") as out:
         for line in sys.stdin.buffer:
             try:
-                record = orjson.loads(line)
-            except orjson.JSONDecodeError:
+                record = meteorjson.loads(line)
+            except meteorjson.JSONDecodeError:
                 errors += 1
                 continue
             out.write(row(record) + "\n")
