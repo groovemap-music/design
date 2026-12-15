@@ -1,17 +1,17 @@
 # Public repository catalog
 
 [`repositories.json`](repositories.json) is the public, machine-readable map of GrooveMap's
-21 repositories. As of 2026-09-12, 19 are public and the `infra` and `planning-archive`
-boundaries are private. The catalog records what each repository is for, how repositories
+22 repositories. 20 are public and the `infra` and `planning-archive` boundaries are
+private. The catalog records what each repository is for, how repositories
 relate, what they release, their destination visibility, and their current publication
 state.
 
 The catalog is intentionally not an infrastructure inventory. It excludes provider identifiers, access controls, team permissions, branch-rule identifiers, secret distribution, environment values, source-extraction paths, and unpublished planning state. Those values belong to private operational systems and must not be represented here, even as redacted placeholders.
 
-[`repositories.schema.json`](repositories.schema.json) is the closed JSON Schema 2020-12 contract. `just catalog` validates the schema, the synthetic fixture, the canonical document, its exact repository set, relationship targets, sorting, and the public-field allowlist.
+[`repositories.schema.json`](repositories.schema.json) is the closed JSON Schema 2020-12 contract. `just catalog` validates the schema, the synthetic fixture, the canonical document, its exact repository set, relationship targets, sorting, and the public-field allowlist. It also fails when a repository count stated in the root [README](../README.md), [PUBLICATION.md](../PUBLICATION.md), or this file differs from the catalog, so the prose cannot drift when a repository is added or changes visibility.
 
 Publication status describes the observed repository state, not a request for an
-infrastructure change. The canonical validator fixes the current 19-public/2-private set and
+infrastructure change. The canonical validator fixes the current 20-public/2-private set and
 also rejects coordination edges between the two source-owned ingestion producers.
 
 ## Catalog ingestion lineage

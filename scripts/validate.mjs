@@ -10,6 +10,7 @@ import { validateGenreTree } from "./genre-tree.mjs";
 import { validateReviewQueue, validateTagLookup, validateTagVocabulary } from "./mb-tag-genre.mjs";
 import { validateTaxonomy } from "./media-mapper.mjs";
 import {
+  REPOSITORY_COUNT_DOCUMENTS,
   extractLinks,
   findExposureIssues,
   sorted,
@@ -28,6 +29,7 @@ import {
   validateOrganizationVerification,
   validatePortfolioEffectiveness,
   validateRepositoryAdditions,
+  validateRepositoryCountClaims,
   validateRepowiseDefectRisk,
   validateSharedDeliveryRollout,
   validateTargetedDefectAudit,
@@ -269,12 +271,17 @@ function checkCatalog() {
   const catalogErrors = validateCanonicalCatalog(catalog);
   requireCondition(catalogErrors.length === 0, `canonical catalog contract:\n- ${catalogErrors.join("\n- ")}`);
   instances.push(catalogPath);
+  const countErrors = REPOSITORY_COUNT_DOCUMENTS.flatMap((document) =>
+    validateRepositoryCountClaims(readFileSync(resolve(ROOT, document), "utf8"), catalog, document),
+  );
+  requireCondition(countErrors.length === 0, `stated repository counts differ from the catalog:\n- ${countErrors.join("\n- ")}`);
   for (const arguments_ of [["metaschema", schemaPath], ["validate", schemaPath, ...instances, "--format-assertion"]]) {
     const result = spawnSync("jsonschema", arguments_, { cwd: ROOT, encoding: "utf8" });
     requireCondition(!result.error, `unable to execute the pinned JSON Schema validator: ${result.error?.message}`);
     requireCondition(result.status === 0, `JSON Schema validation failed:\n${result.stdout}${result.stderr}`);
   }
   console.log(`Verified the 2020-12 public catalog schema against ${instances.length} catalog document(s).`);
+  console.log(`Verified the repository counts stated in ${REPOSITORY_COUNT_DOCUMENTS.join(", ")} against the catalog.`);
 }
 
 function runJsonSchema(arguments_, message) {

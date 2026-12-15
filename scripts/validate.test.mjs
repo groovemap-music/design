@@ -9,8 +9,11 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 import {
+  EXPECTED_REPOSITORY_COUNT,
+  REPOSITORY_COUNT_DOCUMENTS,
   extractLinks,
   findExposureIssues,
+  findRepositoryCountClaims,
   validateActionReference,
   validateCanonicalCatalog,
   validateCatalogContract,
@@ -18,6 +21,7 @@ import {
   validateOrganizationVerification,
   validatePortfolioEffectiveness,
   validateRepositoryAdditions,
+  validateRepositoryCountClaims,
   validateRepowiseDefectRisk,
   validateSharedDeliveryRollout,
   validateTargetedDefectAudit,
@@ -127,6 +131,50 @@ test("canonical catalog contains the exact repository set and decided deployment
   const mcpServer = catalog.repositories.find((repository) => repository.name === "mcp-server");
   assert.match(mcpServer.description, /^Client-run /);
   assert.equal(mcpServer.relationships.some((relationship) => relationship.repository === "deployment"), false);
+});
+
+test("repository counts stated in current-state prose match the catalog", () => {
+  assert.equal(EXPECTED_REPOSITORY_COUNT, catalog.repositories.length);
+  for (const document of REPOSITORY_COUNT_DOCUMENTS) {
+    const markdown = readFileSync(resolve(root, document), "utf8");
+    assert.ok(findRepositoryCountClaims(markdown).length > 0, `${document} states no repository count the check can see`);
+    assert.deepEqual(validateRepositoryCountClaims(markdown, catalog, document), []);
+  }
+});
+
+test("repository count check rejects the stale prose that predated the postgres addition", () => {
+  const stale = [
+    "the public map of all 21 organization repositories: 19 public repositories plus the private `infra`",
+    "The current 19-public/2-private visibility state is established.",
+    "map of GrooveMap's\n21 repositories. As of 2026-09-12, 19 are public and the `infra`",
+    "That gate verifies local links, the canonical 21-repository catalog and its closed schema.",
+  ].join("\n");
+  const errors = validateRepositoryCountClaims(stale, catalog, "stale.md");
+  assert.deepEqual(errors, [
+    'stale.md:1: "21 organization repositories" states 21 repositories; the catalog holds 22',
+    'stale.md:1: "19 public" states 19 public repositories; the catalog holds 20',
+    'stale.md:2: "19-public" states 19 public repositories; the catalog holds 20',
+    'stale.md:4: "21 repositories" states 21 repositories; the catalog holds 22',
+    'stale.md:4: "19 are public" states 19 public repositories; the catalog holds 20',
+    'stale.md:5: "21-repository" states 21 repositories; the catalog holds 22',
+  ]);
+  assert.match(validateRepositoryCountClaims("all 99 organization repositories", catalog, "README.md").join("\n"), /states 99 repositories; the catalog holds 22/);
+  assert.match(validateRepositoryCountClaims("Twenty-one repositories, nineteen are public", catalog, "x.md").join("\n"), /states 21 repositories.*\n.*states 19 public/);
+});
+
+test("repository count check follows the catalog rather than a fixed number", () => {
+  const promoted = structuredClone(catalog);
+  promoted.repositories.find((repository) => repository.name === "planning-archive").publication_status = "public";
+  assert.deepEqual(validateRepositoryCountClaims("22 repositories: 21 public and 1 private", promoted, "x.md"), []);
+  assert.equal(validateRepositoryCountClaims("The current 20-public/2-private state", promoted, "x.md").length, 2);
+});
+
+test("repository count claims ignore dates, versions, and ADR numbers", () => {
+  assert.deepEqual(findRepositoryCountClaims("JSON Schema 2020-12 public catalog, v1.2 public, ADR 0001-repository-ownership, someone repository"), []);
+  assert.deepEqual(findRepositoryCountClaims("Two private and\ntwenty-two\nrepositories"), [
+    { line: 1, text: "Two private", kind: "private", count: 2 },
+    { line: 2, text: "twenty-two repositories", kind: "total", count: 22 },
+  ]);
 });
 
 test("canonical catalog rejects stale publication state and cross-source producer coordination", () => {
