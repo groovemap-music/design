@@ -988,3 +988,122 @@ test("publication handoff carries the identifier and company-role vocabulary dig
   assert.match(script, /identifier_type_count: identifierTypes\.identifier_types\.length/);
   assert.match(script, /company_role_category_count: companyRoles\.role_categories\.length/);
 });
+
+import { sha256 } from "./tooling.mjs";
+import {
+  VENDORED_VOCABULARIES,
+  VOCABULARY_MANIFEST,
+  collectVocabularyInputs,
+  parseDigestManifest,
+  readPromotionRecord,
+  validateVocabularyDigests,
+  vocabularyFiles,
+} from "./vocabulary-digests.mjs";
+
+// The inputs the gate reads from this checkout, with one file's bytes edited in place as a reviewer would see it in a
+// diff. The edit must change the text, or the scenario proves nothing.
+function editedInputs(path, pattern, replacement) {
+  const inputs = collectVocabularyInputs(root);
+  const before = readFileSync(resolve(root, path), "utf8");
+  const after = before.replace(pattern, replacement);
+  assert.notEqual(after, before, `the scenario edit did not apply to ${path}`);
+  inputs.digests[path] = sha256(after);
+  return { inputs, after };
+}
+
+function manifestWith(inputs, path, digest) {
+  return inputs.manifest.replace(new RegExp(`^[a-f0-9]{64}(  ${path.replaceAll(".", "\\.")})$`, "m"), `${digest}$1`);
+}
+
+test("the reviewed vocabulary manifest covers every vendored v1 vocabulary and schema, and matches this checkout", () => {
+  const inputs = collectVocabularyInputs(root);
+  assert.deepEqual(validateVocabularyDigests(inputs), []);
+  const { entries, errors } = parseDigestManifest(inputs.manifest);
+  assert.deepEqual(errors, []);
+  assert.deepEqual([...entries.keys()].sort(), VENDORED_VOCABULARIES.flatMap(vocabularyFiles).sort());
+  assert.deepEqual(Object.keys(inputs.digests).sort(), [...entries.keys()].sort(), "every v1 JSON file on disk is a reviewed vendored file");
+  for (const family of VENDORED_VOCABULARIES) {
+    assert.equal(readPromotionRecord(inputs.readmes[family.readme]), entries.get(vocabularyFiles(family)[0]), family.readme);
+  }
+});
+
+test("re-routing a vocabulary value fails the gate until the reviewed digest and promotion record change with it", () => {
+  for (const [name, path, pattern, replacement] of [
+    ["media", "taxonomy/media/v1/media-taxonomy.json", /("10\\" Shellac": \{\s*"medium": )"shellac_10"/, '$1"tape_cassette"'],
+    ["media", "taxonomy/media/v1/media-taxonomy.json", /("4-Track Cartridge": \{\s*"medium": )"tape_4_track"/, '$1"digital_file"'],
+    ["company-roles", "taxonomy/company-roles/v1/company-roles.json", /("Funded By": )"other"/, '$1"rights"'],
+    ["events", "taxonomy/events/v1/event-types.json", /("search_query": \{\s*"type": "object",\s*"additionalProperties": )false/, "$1true"],
+  ]) {
+    const { inputs } = editedInputs(path, pattern, replacement);
+    const errors = validateVocabularyDigests(inputs, [name]).join("\n");
+    assert.match(errors, new RegExp(`${path.replaceAll(".", "\\.")} differs from its reviewed digest in taxonomy/vocabularies\\.sha256`), `${path}: ${replacement}`);
+
+    // Recording the new digest in the manifest alone still fails: the README promotion record must agree.
+    const reviewedOnly = { ...inputs, manifest: manifestWith(inputs, path, inputs.digests[path]) };
+    assert.match(validateVocabularyDigests(reviewedOnly, [name]).join("\n"), /promotion record names [a-f0-9]{64} as the canonical v1 bytes, but the reviewed digest/);
+  }
+});
+
+test("adding an upstream description leaves the README promotion record stale, and the gate says so", () => {
+  const path = "taxonomy/media/v1/media-taxonomy.json";
+  const { inputs } = editedInputs(path, /("descriptions": \{\n)/, '$1      "13\\"": {\n        "target": "size_inches",\n        "value": 13\n      },\n');
+  assert.match(validateVocabularyDigests(inputs, ["media"]).join("\n"), /media-taxonomy\.json differs from its reviewed digest/);
+  const reviewed = { ...inputs, manifest: manifestWith(inputs, path, inputs.digests[path]) };
+  assert.match(validateVocabularyDigests(reviewed, ["media"]).join("\n"), /taxonomy\/media\/README\.md promotion record names 73677c6e/);
+  const promoted = {
+    ...reviewed,
+    readmes: { ...reviewed.readmes, "taxonomy/media/README.md": reviewed.readmes["taxonomy/media/README.md"].replace(/73677c6e[a-f0-9]{56}/, inputs.digests[path]) },
+  };
+  assert.deepEqual(validateVocabularyDigests(promoted, ["media"]), [], "a vocabulary edit with its digest and promotion record reviewed together passes");
+});
+
+test("a hand-edited or missing README promotion record fails the gate", () => {
+  const inputs = collectVocabularyInputs(root);
+  for (const family of VENDORED_VOCABULARIES) {
+    const readme = inputs.readmes[family.readme];
+    const zeroed = { ...inputs, readmes: { ...inputs.readmes, [family.readme]: readme.replace(readPromotionRecord(readme), "0".repeat(64)) } };
+    assert.match(validateVocabularyDigests(zeroed, [family.name]).join("\n"), new RegExp(`promotion record names 0{64}`), family.readme);
+    const removed = { ...inputs, readmes: { ...inputs.readmes, [family.readme]: readme.replace("## Current promotion record", "## Promotion notes") } };
+    assert.match(validateVocabularyDigests(removed, [family.name]).join("\n"), /has no "Current promotion record"/, family.readme);
+  }
+});
+
+test("the manifest must be complete, sorted, well formed, and limited to vendored files", () => {
+  const inputs = collectVocabularyInputs(root);
+  const lines = inputs.manifest.trimEnd().split("\n");
+  const run = (manifest, extra = {}) => validateVocabularyDigests({ ...inputs, manifest, ...extra }).join("\n");
+  assert.match(run(`${lines.slice(1).join("\n")}\n`), /company-block\.schema\.json has no reviewed digest/);
+  assert.match(run(`${[lines[1], lines[0], ...lines.slice(2)].join("\n")}\n`), /entries must be sorted by path/);
+  assert.match(run(`${[lines[0], ...lines].join("\n")}\n`), /lists taxonomy\/company-roles\/v1\/company-block\.schema\.json more than once/);
+  assert.match(run(lines.join("\n")), /must end with a newline/);
+  assert.match(run(`${lines.join("\n")}\nnot a digest line\n`), /invalid entry/);
+  assert.match(run(`${lines.join("\n")}\n${"a".repeat(64)}  taxonomy/mb-tag-genre/v1/x.json\n`), /not a vendored v1 vocabulary or schema/);
+  assert.match(run(""), new RegExp(`${VOCABULARY_MANIFEST.replaceAll(".", "\\.")} is empty`));
+  const unreviewed = { digests: { ...inputs.digests, "taxonomy/events/v1/payload-extra.schema.json": "b".repeat(64) } };
+  assert.match(run(inputs.manifest, unreviewed), /payload-extra\.schema\.json is a v1 events file with no reviewed digest/);
+  const deleted = { digests: { ...inputs.digests } };
+  delete deleted.digests["taxonomy/identity/v1/identity-vocabulary.schema.json"];
+  assert.match(run(inputs.manifest, deleted), /identity-vocabulary\.schema\.json is missing/);
+});
+
+test("event payload schemas stay closed: loosening one is rejected by the vocabulary itself", () => {
+  const loosened = structuredClone(eventVocabulary);
+  loosened.$defs.search_query.additionalProperties = true;
+  assert.match(validateEventVocabulary(loosened).join("\n"), /#\/\$defs\/search_query must declare additionalProperties: false \(found true\)/);
+
+  const unstated = structuredClone(eventVocabulary);
+  delete unstated.$defs.consent_change.additionalProperties;
+  assert.match(validateEventVocabulary(unstated).join("\n"), /#\/\$defs\/consent_change must declare additionalProperties: false \(found null\)/);
+
+  const nested = structuredClone(eventVocabulary);
+  nested.$defs.search_query.properties.context = { type: "object", properties: { locale: { type: "string" } } };
+  assert.match(validateEventVocabulary(nested).join("\n"), /#\/\$defs\/search_query\/properties\/context must declare additionalProperties: false/);
+});
+
+test("each vocabulary capability checks its reviewed digests as a standalone validation mode", () => {
+  for (const [mode, name] of [["--taxonomy", "media"], ["--identity", "identity"], ["--events", "events"], ["--identifiers", "identifiers"], ["--company-roles", "company-roles"]]) {
+    const result = spawnSync(process.execPath, ["scripts/validate.mjs", mode], { cwd: root, encoding: "utf8" });
+    assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
+    assert.match(result.stdout, new RegExp(`${name} vocabulary and schema file\\(s\\) against taxonomy/vocabularies\\.sha256`));
+  }
+});
