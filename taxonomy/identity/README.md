@@ -39,6 +39,8 @@ planned.
 Consumer source records are promotion provenance; each consumer remains responsible for
 reviewing and validating its vendored copy.
 
+[`taxonomy/vocabularies.sha256`](../vocabularies.sha256) holds the reviewed SHA-256 of this vocabulary and its schema. `just identity` fails when the bytes on disk, that record, and the digest in this promotion record disagree.
+
 ## Changing the vocabulary
 
-Adding an entity kind, a provider, or an alias source is an additive vocabulary change followed by re-vendoring; it is never a code change in a consumer. Renaming or removing an id, or changing what a column means, is a breaking change and requires a new `vocabulary_version` directory. Contraction of the provider-keyed columns is not a vocabulary change at all: ADR 0009 leaves it to its own decision and its own persistence contract version.
+Adding an entity kind, a provider, or an alias source is an additive vocabulary change followed by re-vendoring; it is never a code change in a consumer. Renaming or removing an id, or changing what a column means, is a breaking change and requires a new `vocabulary_version` directory. Contraction of the provider-keyed columns is not a vocabulary change at all: ADR 0009 leaves it to its own decision and its own persistence contract version. A change to the vocabulary or one of its schemas carries three more edits in the same reviewed diff: the golden table in [`scripts/vocabulary-golden.test.mjs`](../../scripts/vocabulary-golden.test.mjs) for every key whose target moved or appeared, the new digest in [`taxonomy/vocabularies.sha256`](../vocabularies.sha256), and the promotion record above, which names the new digest and says which consumers still pin the previous one until they re-vendor.

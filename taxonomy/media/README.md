@@ -46,6 +46,8 @@ retains the same byte-identical vocabulary. Consumer source records are promotio
 provenance; each consumer remains responsible for reviewing and validating its vendored
 copy.
 
+[`taxonomy/vocabularies.sha256`](../vocabularies.sha256) holds the reviewed SHA-256 of this vocabulary and its two schemas. `just taxonomy` fails when the bytes on disk, that record, and the digest in this promotion record disagree.
+
 ## Changing the vocabulary
 
-Add or re-route values in `media-taxonomy.json`, keep mapping keys sorted, add a fixture for any new behaviour, and run `just check`. A new upstream format name is a vocabulary change followed by re-vendoring; it is never a code change in a consumer. Renaming or removing an id, or changing what a target means, is a breaking change and requires a new `taxonomy_version` directory.
+Add or re-route values in `media-taxonomy.json`, keep mapping keys sorted, add a fixture for any new behaviour, and run `just check`. A new upstream format name is a vocabulary change followed by re-vendoring; it is never a code change in a consumer. Renaming or removing an id, or changing what a target means, is a breaking change and requires a new `taxonomy_version` directory. A change to the vocabulary or one of its schemas carries three more edits in the same reviewed diff: the golden table in [`scripts/vocabulary-golden.test.mjs`](../../scripts/vocabulary-golden.test.mjs) for every key whose target moved or appeared, the new digest in [`taxonomy/vocabularies.sha256`](../vocabularies.sha256), and the promotion record above, which names the new digest and says which consumers still pin the previous one until they re-vendor.

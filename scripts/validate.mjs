@@ -36,6 +36,7 @@ import {
   validateTelemetryDecision,
 } from "./validation-policy.mjs";
 import { ROOT, sha256 } from "./tooling.mjs";
+import { VENDORED_VOCABULARIES, VOCABULARY_MANIFEST, collectVocabularyInputs, validateVocabularyDigests, vocabularyFiles } from "./vocabulary-digests.mjs";
 export {
   extractLinks,
   findExposureIssues,
@@ -137,6 +138,8 @@ const REQUIRED_FILES = [
   "scripts/validate.mjs",
   "scripts/validate.test.mjs",
   "scripts/validation-policy.mjs",
+  "scripts/vocabulary-digests.mjs",
+  "scripts/vocabulary-golden.test.mjs",
   "taxonomy/company-roles/README.md",
   "taxonomy/company-roles/v1/company-block.schema.json",
   "taxonomy/company-roles/v1/company-roles.json",
@@ -219,6 +222,7 @@ const REQUIRED_FILES = [
   "taxonomy/media/v1/media-block.schema.json",
   "taxonomy/media/v1/media-taxonomy.json",
   "taxonomy/media/v1/media-taxonomy.schema.json",
+  "taxonomy/vocabularies.sha256",
   "verification/organization-wide-v1.json",
   "verification/repository-additions-v1.json",
   "verification/portfolio-effectiveness-v1.json",
@@ -284,6 +288,15 @@ function checkCatalog() {
   console.log(`Verified the repository counts stated in ${REPOSITORY_COUNT_DOCUMENTS.join(", ")} against the catalog.`);
 }
 
+// A vendored vocabulary's bytes must match its reviewed digest in taxonomy/vocabularies.sha256, and its README's
+// promotion record must name that same digest.
+function checkVocabularyDigests(name) {
+  const errors = validateVocabularyDigests(collectVocabularyInputs(ROOT), [name]);
+  requireCondition(errors.length === 0, `reviewed ${name} vocabulary digests:\n- ${errors.join("\n- ")}`);
+  const family = VENDORED_VOCABULARIES.find((candidate) => candidate.name === name);
+  console.log(`Verified ${vocabularyFiles(family).length} ${name} vocabulary and schema file(s) against ${VOCABULARY_MANIFEST} and the promotion record in ${family.readme}.`);
+}
+
 function runJsonSchema(arguments_, message) {
   const result = spawnSync("jsonschema", arguments_, { cwd: ROOT, encoding: "utf8" });
   requireCondition(!result.error, `unable to execute the pinned JSON Schema validator: ${result.error?.message}`);
@@ -291,6 +304,7 @@ function runJsonSchema(arguments_, message) {
 }
 
 function checkTaxonomy() {
+  checkVocabularyDigests("media");
   const base = resolve(ROOT, "taxonomy/media/v1");
   const taxonomySchema = resolve(base, "media-taxonomy.schema.json");
   const blockSchema = resolve(base, "media-block.schema.json");
@@ -379,6 +393,7 @@ function expectJsonSchemaFailure(arguments_, message) {
 }
 
 function checkIdentity() {
+  checkVocabularyDigests("identity");
   const base = resolve(ROOT, "taxonomy/identity/v1");
   const schemaPath = resolve(base, "identity-vocabulary.schema.json");
   const vocabularyPath = resolve(base, "identity-vocabulary.json");
@@ -393,6 +408,7 @@ function checkIdentity() {
 }
 
 function checkEvents() {
+  checkVocabularyDigests("events");
   const base = resolve(ROOT, "taxonomy/events/v1");
   const vocabularySchema = resolve(base, "event-types.schema.json");
   const envelopeSchema = resolve(base, "event-envelope.schema.json");
@@ -461,6 +477,7 @@ function checkEvents() {
 }
 
 function checkIdentifiers() {
+  checkVocabularyDigests("identifiers");
   const base = resolve(ROOT, "taxonomy/identifiers/v1");
   const vocabularySchema = resolve(base, "identifier-types.schema.json");
   const blockSchema = resolve(base, "identifier-block.schema.json");
@@ -482,6 +499,7 @@ function checkIdentifiers() {
 }
 
 function checkCompanyRoles() {
+  checkVocabularyDigests("company-roles");
   const base = resolve(ROOT, "taxonomy/company-roles/v1");
   const vocabularySchema = resolve(base, "company-roles.schema.json");
   const blockSchema = resolve(base, "company-block.schema.json");
@@ -589,7 +607,7 @@ function checkLicense() {
   requireCondition(licenseHash === MIT_SHA256, "LICENSE must remain the unmodified approved MIT text");
   const notice = readFileSync(resolve(ROOT, "NOTICE"), "utf8");
   requireCondition(/MIT License/.test(notice) && /does not grant trademark rights/i.test(notice), "NOTICE must retain the copyright/trademark boundary");
-  for (const path of ["Justfile", "brand/font.mjs", "brand/mark.mjs", "brand/render.mjs", "scripts/brand-font.test.mjs", "scripts/brand-tokens.mjs", "scripts/brand-tokens.test.mjs", "scripts/build.mjs", "scripts/check-governance.mjs", "scripts/check-recipes.mjs", "scripts/check-recipes.test.mjs", "scripts/check-secrets.sh", "scripts/media-mapper.mjs", "scripts/publication-readiness.mjs", "scripts/tooling.mjs", "scripts/validate.mjs", "scripts/validate.test.mjs", "scripts/validation-policy.mjs"]) {
+  for (const path of ["Justfile", "brand/font.mjs", "brand/mark.mjs", "brand/render.mjs", "scripts/brand-font.test.mjs", "scripts/brand-tokens.mjs", "scripts/brand-tokens.test.mjs", "scripts/build.mjs", "scripts/check-governance.mjs", "scripts/check-recipes.mjs", "scripts/check-recipes.test.mjs", "scripts/check-secrets.sh", "scripts/media-mapper.mjs", "scripts/publication-readiness.mjs", "scripts/tooling.mjs", "scripts/validate.mjs", "scripts/validate.test.mjs", "scripts/validation-policy.mjs", "scripts/vocabulary-digests.mjs", "scripts/vocabulary-golden.test.mjs"]) {
     requireCondition(readFileSync(resolve(ROOT, path), "utf8").includes("SPDX-License-Identifier: MIT"), `${path} is missing MIT license metadata`);
   }
   console.log("Verified MIT license metadata and the separate trademark boundary.");
