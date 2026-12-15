@@ -47,6 +47,8 @@ schemas.
 Consumer source records are promotion provenance; each consumer remains responsible for
 reviewing and validating its vendored copy.
 
+[`taxonomy/vocabularies.sha256`](../vocabularies.sha256) holds the reviewed SHA-256 of this vocabulary and its three schemas. `just events` fails when the bytes on disk, that record, and the digest in this promotion record disagree.
+
 ## Changing the vocabulary
 
-Add the surface or the type in `event-types.json`, add its payload schema under `$defs`, add the matching envelope enumeration, add a valid fixture for the new type, and run `just check`. The fixtures are synthetic and carry no real subject, session, or catalog identifier.
+Add the surface or the type in `event-types.json`, add its payload schema under `$defs`, add the matching envelope enumeration, add a valid fixture for the new type, and run `just check`. The fixtures are synthetic and carry no real subject, session, or catalog identifier. A change to the vocabulary or one of its schemas carries three more edits in the same reviewed diff: the golden table in [`scripts/vocabulary-golden.test.mjs`](../../scripts/vocabulary-golden.test.mjs) for every key whose target moved or appeared, the new digest in [`taxonomy/vocabularies.sha256`](../vocabularies.sha256), and the promotion record above, which names the new digest and says which consumers still pin the previous one until they re-vendor.
