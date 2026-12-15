@@ -6,6 +6,7 @@ import { resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 
 import { ROOT as root } from "./tooling.mjs";
+import { EXPECTED_REPOSITORY_COUNT } from "./validation-policy.mjs";
 
 function git(...arguments_) {
   const result = spawnSync("git", arguments_, { cwd: root, encoding: "utf8" });
@@ -19,7 +20,7 @@ if (status !== "") throw new Error("publication readiness requires a clean revie
 
 const catalogBytes = readFileSync(resolve(root, "catalog/repositories.json"));
 const catalog = JSON.parse(catalogBytes.toString("utf8"));
-if (catalog.schema_version !== 1 || catalog.repositories.length !== 22) {
+if (catalog.schema_version !== 1 || catalog.repositories.length !== EXPECTED_REPOSITORY_COUNT) {
   throw new Error("catalog identity changed after validation");
 }
 const catalogSourceRepositories = ["discogs-ingestion", "musicbrainz-ingestion"];

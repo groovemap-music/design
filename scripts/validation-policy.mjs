@@ -42,6 +42,10 @@ const EXPECTED_REPOSITORIES = [
   "python-libraries",
 ];
 const PRIVATE_REPOSITORIES = new Set(["infra", "planning-archive"]);
+export const EXPECTED_REPOSITORY_COUNT = EXPECTED_REPOSITORIES.length;
+// Current-state documents whose prose states how many repositories the catalog holds. Dated audits
+// and sealed verification records describe the catalog as it stood then and are not listed here.
+export const REPOSITORY_COUNT_DOCUMENTS = ["README.md", "PUBLICATION.md", "catalog/README.md"];
 const EXPOSURE_PATTERNS = [
   ["host-local-path", /(?:\/Users\/|\/var\/folders\/|[A-Z]:\\Users\\)/],
   ["private-ip-url", /https?:\/\/(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/],
@@ -176,6 +180,52 @@ export function validateCanonicalCatalog(catalog) {
     errors.push("mcp-server is client-run and must not be catalogued as deployed by deployment");
   }
   return errors;
+}
+
+const UNIT_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
+  "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
+const TENS_WORDS = ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+const COUNT_TOKEN = String.raw`\d+|(?:${TENS_WORDS.join("|")})(?:-(?:${UNIT_WORDS.slice(1, 10).join("|")}))?|${UNIT_WORDS.join("|")}`;
+// A count is a standalone number (not the tail of a date such as 2020-12 or a version, and not a
+// zero-padded ADR number such as 0001) followed by "public" / "private", by "[organization]
+// repository/repositories", or by "are/is public/private". Hyphens and line breaks may separate the
+// words: "19-public/2-private", "21-repository", "21\nrepositories".
+const REPOSITORY_COUNT_CLAIM = new RegExp(
+  String.raw`(?<![\w.-])(?!0\d)(${COUNT_TOKEN})(?:[-\s]+(public|private)\b|[-\s]+(?:organization[-\s]+)?repositor(?:y|ies)\b|\s+(?:are|is)\s+(public|private)\b)`,
+  "gi",
+);
+
+function parseCount(token) {
+  const word = token.toLowerCase();
+  if (/^\d+$/.test(word)) return Number(word);
+  if (UNIT_WORDS.includes(word)) return UNIT_WORDS.indexOf(word);
+  const [tens, unit] = word.split("-");
+  return (TENS_WORDS.indexOf(tens) + 2) * 10 + (unit ? UNIT_WORDS.indexOf(unit) : 0);
+}
+
+export function findRepositoryCountClaims(markdown) {
+  return [...markdown.matchAll(REPOSITORY_COUNT_CLAIM)].map((match) => ({
+    line: markdown.slice(0, match.index).split("\n").length,
+    text: match[0].replace(/\s+/g, " "),
+    kind: (match[2] ?? match[3] ?? "total").toLowerCase(),
+    count: parseCount(match[1]),
+  }));
+}
+
+// Every repository count stated in current-state prose must equal the canonical catalog's count.
+export function validateRepositoryCountClaims(markdown, catalog, source) {
+  const repositories = catalog?.repositories ?? [];
+  const actual = {
+    total: repositories.length,
+    public: repositories.filter((repository) => repository.publication_status === "public").length,
+    private: repositories.filter((repository) => repository.publication_status === "private").length,
+  };
+  return findRepositoryCountClaims(markdown)
+    .filter((claim) => claim.count !== actual[claim.kind])
+    .map((claim) => {
+      const subject = claim.kind === "total" ? "repositories" : `${claim.kind} repositories`;
+      return `${source}:${claim.line}: "${claim.text}" states ${claim.count} ${subject}; the catalog holds ${actual[claim.kind]}`;
+    });
 }
 
 const ADDITION_FIELDS = ["basis", "evidence_roots", "maintained_mermaid", "name", "reviewed_on", "revision", "tree", "verdict"];
