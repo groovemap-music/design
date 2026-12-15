@@ -19,7 +19,7 @@ To change the brand, edit the sources in `brand/`, run `just brand-render`, and 
 | Path | What it owns |
 | --- | --- |
 | [`brand/`](brand/README.md) | Editable design tokens, SVG templates, the vendored font, and the generated brand assets. Applications and documentation consume the generated assets rather than keeping their own copies. |
-| [`catalog/`](catalog/README.md) | [`repositories.json`](catalog/repositories.json), the public map of all 21 organization repositories: 19 public repositories plus the private `infra` and `planning-archive` boundaries. Its deliberately narrow schema excludes provider identifiers, access policy, secret distribution, source-extraction paths, and other operational configuration. |
+| [`catalog/`](catalog/README.md) | [`repositories.json`](catalog/repositories.json), the public map of all 22 organization repositories: 20 public repositories plus the private `infra` and `planning-archive` boundaries. Its deliberately narrow schema excludes provider identifiers, access policy, secret distribution, source-extraction paths, and other operational configuration. |
 | [`docs/`](docs/README.md) | Public architecture decisions (ADRs), program rollout plans, design spikes, provider research, audits, and verification reports. |
 | [`taxonomy/media/`](taxonomy/media/README.md) | The canonical media vocabulary, its schemas, and the conformance fixtures that every service vendors under [ADR 0007](docs/adr/0007-canonical-media-taxonomy.md). |
 | [`taxonomy/identity/`](taxonomy/identity/README.md) | The native identity vocabulary under [ADR 0009](docs/adr/0009-native-identity-and-provider-aliases.md). |
@@ -75,7 +75,7 @@ The generic `lint`, `test`, `coverage`, `audit`, `license-check`, `secret-scan`,
 
 ## Publication handoff
 
-The current 19-public/2-private visibility state is established. From a clean review commit,
+The current 20-public/2-private visibility state is established. From a clean review commit,
 `just publication-readiness` repeats the complete gate and emits the exact Design commit,
 catalog digest, and taxonomy digest that infrastructure can pin for a future reviewed
 promotion. It does not publish or change visibility. See [PUBLICATION.md](PUBLICATION.md) for

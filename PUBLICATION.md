@@ -1,6 +1,6 @@
 # Publication readiness
 
-GrooveMap's current publication state is 19 public repositories plus the private `infra`
+GrooveMap's current publication state is 20 public repositories plus the private `infra`
 and `planning-archive` boundaries. Visibility remains a separately reviewed infrastructure
 concern. This repository's review process prepares immutable evidence for future catalog,
 taxonomy, or brand promotions; it does not change visibility, publish a release, or mutate
@@ -12,7 +12,7 @@ Run the handoff from a clean reviewed commit:
 just publication-readiness
 ```
 
-The command first runs the complete credential-free `just check` gate. That gate verifies local links, the canonical 21-repository catalog and its closed schema, public-content safety, deterministic brand rendering, byte identity of reviewed assets, licensing, packaging, and both worktree and full-history secret scans. It then prints a JSON handoff containing:
+The command first runs the complete credential-free `just check` gate. That gate verifies local links, the canonical 22-repository catalog and its closed schema, public-content safety, deterministic brand rendering, byte identity of reviewed assets, licensing, packaging, and both worktree and full-history secret scans. It then prints a JSON handoff containing:
 
 - the exact design commit;
 - the SHA-256 of `catalog/repositories.json`;
