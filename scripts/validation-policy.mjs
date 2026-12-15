@@ -1227,6 +1227,15 @@ export function validateIdentityVocabulary(vocabulary) {
   return errors;
 }
 
+function openObjectSchemas(node, path) {
+  if (Array.isArray(node)) return node.flatMap((item, index) => openObjectSchemas(item, `${path}/${index}`));
+  if (!node || typeof node !== "object") return [];
+  const types = [node.type].flat();
+  const isObject = types.includes("object") || ["properties", "patternProperties", "additionalProperties"].some((key) => Object.hasOwn(node, key));
+  const own = isObject && node.additionalProperties !== false ? [[path, node]] : [];
+  return [...own, ...Object.entries(node).flatMap(([key, value]) => openObjectSchemas(value, `${path}/${key}`))];
+}
+
 export function validateEventVocabulary(vocabulary) {
   const errors = [];
   if (vocabulary?.vocabulary_version !== "1") errors.push("the event-type vocabulary must declare vocabulary_version 1");
@@ -1264,6 +1273,11 @@ export function validateEventVocabulary(vocabulary) {
     const name = reference.startsWith("#/$defs/") ? reference.slice("#/$defs/".length) : "";
     if (!Object.hasOwn(definitions, name)) errors.push(`event type ${type.id} names a payload schema that is not defined: ${reference}`);
     if (!Number.isInteger(type.schema_version) || type.schema_version < 1) errors.push(`event type ${type.id} must carry a payload schema version`);
+  }
+  // Every object a payload schema declares is closed: an undeclared field is rejected on the wire, so loosening one
+  // is a contract change, not an edit that validates.
+  for (const [path, schema] of openObjectSchemas(definitions, "#/$defs")) {
+    errors.push(`${path} must declare additionalProperties: false (found ${JSON.stringify(schema.additionalProperties ?? null)})`);
   }
   for (const word of irregular) {
     if (!usedIrregular.has(word)) errors.push(`the naming rule declares an unused irregular past tense: ${word}`);
