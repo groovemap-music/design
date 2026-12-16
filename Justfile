@@ -18,6 +18,8 @@ lint:
     {{tool}} node --check brand/font.mjs
     {{tool}} node --check brand/mark.mjs
     {{tool}} node --check brand/render.mjs
+    {{tool}} node --check scripts/brand-consumers.mjs
+    {{tool}} node --check scripts/brand-consumers.test.mjs
     {{tool}} node --check scripts/brand-font.test.mjs
     {{tool}} node --check scripts/brand-tokens.mjs
     {{tool}} node --check scripts/brand-tokens.test.mjs
@@ -109,10 +111,16 @@ company-roles:
 brand:
     {{tool}} node brand/render.mjs --check
     {{tool}} node scripts/validate.mjs --assets
+    {{tool}} node scripts/brand-consumers.mjs --check
 
 # Regenerate brand assets after changing canonical sources.
 brand-render:
     {{tool}} node brand/render.mjs
+
+# Re-read each brand consumer's pin from local checkouts (fetch them first) and regenerate the guide's table.
+# just brand-consumers --checkouts <directory holding each consumer's checkout> [--ref origin/main]
+brand-consumers *flags:
+    {{tool}} node scripts/brand-consumers.mjs --refresh {{flags}}
 
 license-check:
     {{tool}} node scripts/validate.mjs --license
