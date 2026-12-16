@@ -40,6 +40,7 @@ lint:
     {{tool}} node --check taxonomy/mb-tag-genre/review/core.js
     {{tool}} node --check scripts/media-mapper.mjs
     {{tool}} node --check scripts/publication-readiness.mjs
+    {{tool}} node --check scripts/quick-start.test.mjs
     {{tool}} node --check scripts/tooling.mjs
     {{tool}} node --check scripts/validate.mjs
     {{tool}} node --check scripts/validate.test.mjs
