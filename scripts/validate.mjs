@@ -81,6 +81,7 @@ const REQUIRED_FILES = [
   "TRADEMARKS.md",
   "brand/README.md",
   "brand/assets.sha256",
+  "brand/consumers.json",
   "brand/font.mjs",
   "brand/fonts/Jura[wght].ttf",
   "brand/fonts/OFL.txt",
@@ -113,6 +114,8 @@ const REQUIRED_FILES = [
   "docs/programs/native-identity-and-events.md",
   "docs/programs/neo4j-to-postgresql-graph.md",
   "fixtures/catalog-valid.json",
+  "scripts/brand-consumers.mjs",
+  "scripts/brand-consumers.test.mjs",
   "scripts/brand-font.test.mjs",
   "scripts/brand-tokens.mjs",
   "scripts/brand-tokens.test.mjs",
@@ -621,7 +624,7 @@ function checkLicense() {
   requireCondition(licenseHash === MIT_SHA256, "LICENSE must remain the unmodified approved MIT text");
   const notice = readFileSync(resolve(ROOT, "NOTICE"), "utf8");
   requireCondition(/MIT License/.test(notice) && /does not grant trademark rights/i.test(notice), "NOTICE must retain the copyright/trademark boundary");
-  for (const path of ["Justfile", "brand/font.mjs", "brand/mark.mjs", "brand/render.mjs", "scripts/brand-font.test.mjs", "scripts/brand-tokens.mjs", "scripts/brand-tokens.test.mjs", "scripts/build.mjs", "scripts/check-governance.mjs", "scripts/check-recipes.mjs", "scripts/check-recipes.test.mjs", "scripts/check-secrets.sh", "scripts/contract-manifests.mjs", "scripts/contract-manifests.test.mjs", "scripts/media-mapper.mjs", "scripts/publication-readiness.mjs", "scripts/tooling.mjs", "scripts/validate.mjs", "scripts/validate.test.mjs", "scripts/validation-policy.mjs", "scripts/vocabulary-digests.mjs", "scripts/vocabulary-golden.test.mjs"]) {
+  for (const path of ["Justfile", "brand/font.mjs", "brand/mark.mjs", "brand/render.mjs", "scripts/brand-consumers.mjs", "scripts/brand-consumers.test.mjs", "scripts/brand-font.test.mjs", "scripts/brand-tokens.mjs", "scripts/brand-tokens.test.mjs", "scripts/build.mjs", "scripts/check-governance.mjs", "scripts/check-recipes.mjs", "scripts/check-recipes.test.mjs", "scripts/check-secrets.sh", "scripts/contract-manifests.mjs", "scripts/contract-manifests.test.mjs", "scripts/media-mapper.mjs", "scripts/publication-readiness.mjs", "scripts/tooling.mjs", "scripts/validate.mjs", "scripts/validate.test.mjs", "scripts/validation-policy.mjs", "scripts/vocabulary-digests.mjs", "scripts/vocabulary-golden.test.mjs"]) {
     requireCondition(readFileSync(resolve(ROOT, path), "utf8").includes("SPDX-License-Identifier: MIT"), `${path} is missing MIT license metadata`);
   }
   console.log("Verified MIT license metadata and the separate trademark boundary.");

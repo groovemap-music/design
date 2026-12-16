@@ -67,11 +67,12 @@ Repository-specific recipes keep design capabilities visible instead of hiding t
 | `events` | Validate the first-party event vocabulary, both envelope schemas, and the conformance fixtures. |
 | `identifiers` | Validate the catalog identifier vocabulary, both schemas, and the conformance fixtures. |
 | `company-roles` | Validate the company-role vocabulary, both schemas, and the conformance fixtures. |
-| `brand` | Prove generated assets match canonical sources and the reviewed checksum manifest. |
+| `brand` | Prove generated assets match canonical sources and the reviewed checksum manifest, and that the brand guide's consumer table matches the recorded consumer pins. |
+| `brand-consumers` | Re-read each brand consumer's pinned Design commit and asset digests from local checkouts, then regenerate the brand guide's consumer table. |
 | `brand-render` | Regenerate brand assets explicitly after canonical source changes. |
 | `publication-readiness` | Repeat the full gate and emit an immutable, non-publishing handoff for separately approved infrastructure work. |
 
-The generic `lint`, `test`, `coverage`, `audit`, `license-check`, `secret-scan`, `build`, and `install-check` recipes implement the shared automation capabilities. `brand-render` remains an explicit source-generation command and `publication-readiness` never publishes, tags, changes visibility, or modifies organization settings.
+The generic `lint`, `test`, `coverage`, `audit`, `license-check`, `secret-scan`, `build`, and `install-check` recipes implement the shared automation capabilities. `brand-render` remains an explicit source-generation command. `brand-consumers` reads consumer checkouts that you fetched yourself and never fetches, pushes, or writes to them, and `publication-readiness` never publishes, tags, changes visibility, or modifies organization settings.
 
 ## Publication handoff
 

@@ -22,6 +22,7 @@ const SHARED_RECIPES = new Set([
 
 const DOMAIN_RECIPES = new Set([
   "brand",
+  "brand-consumers",
   "brand-render",
   "catalog",
   "company-roles",
@@ -95,7 +96,7 @@ export function validateRecipeContract(justfile, documentation) {
   if (JSON.stringify(checkDependencies) !== JSON.stringify(expectedCheckDependencies)) {
     errors.push("check must retain the complete ordered credential-free capability set");
   }
-  for (const stateful of ["brand-render", "publication-readiness"]) {
+  for (const stateful of ["brand-consumers", "brand-render", "publication-readiness"]) {
     if (checkDependencies.includes(stateful)) errors.push(`credential-free check must not invoke explicit command: ${stateful}`);
   }
   if (!/^brand-render:\s*\n(?:    .*\n)*?    \{\{tool\}\} node brand\/render\.mjs\s*$/m.test(justfile)) {
