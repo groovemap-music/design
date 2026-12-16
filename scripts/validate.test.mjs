@@ -722,18 +722,19 @@ test("event vocabulary declares each surface and type once, grouped by surface, 
 
 // ADR 0010 closes the naming rule, not the set: a new verb on a surface, or a new surface, is additive within
 // version 1. Neither the vocabulary's schema nor its rules may hold a second copy of the set that a new type outgrows.
-function withSearchRefined(vocabulary) {
+// The ids here are deliberately unlike any real type, so a real addition never collides with them.
+function withNewSearchType(vocabulary) {
   const grown = structuredClone(vocabulary);
-  const after = grown.event_types.findIndex((type) => type.id === "search.result_impression") + 1;
+  const after = grown.event_types.findLastIndex((type) => type.surface === "search") + 1;
   grown.event_types.splice(after, 0, {
-    id: "search.refined",
+    id: "search.example_refined",
     surface: "search",
-    verb: "refined",
+    verb: "example_refined",
     schema_version: 1,
-    description: "A user narrowed a search they had run.",
-    payload_schema: "#/$defs/search_refined",
+    description: "A synthetic type proving that a new verb is additive.",
+    payload_schema: "#/$defs/example_refined",
   });
-  grown.$defs.search_refined = {
+  grown.$defs.example_refined = {
     type: "object",
     additionalProperties: false,
     required: ["request_id"],
@@ -743,15 +744,14 @@ function withSearchRefined(vocabulary) {
 }
 
 test("a new event type or surface under the naming rule is additive within version 1", () => {
-  const newVerb = withSearchRefined(eventVocabulary);
+  const newVerb = withNewSearchType(eventVocabulary);
   assert.deepEqual(validateEventVocabulary(newVerb), []);
   const verbResult = validateDocument("taxonomy/events/v1/event-types.schema.json", newVerb);
   assert.equal(verbResult.status, 0, `the vocabulary schema rejects a new type:\n${verbResult.stdout}${verbResult.stderr}`);
 
-  const newSurface = structuredClone(eventVocabulary);
-  newSurface.surfaces.push({ id: "browse", label: "Browse", description: "Browsing the catalog outside search." });
-  newSurface.event_types.push({ ...newVerb.event_types.find((type) => type.id === "search.refined"), id: "browse.opened", surface: "browse", verb: "opened" });
-  newSurface.$defs.search_refined = newVerb.$defs.search_refined;
+  const newSurface = structuredClone(newVerb);
+  newSurface.surfaces.push({ id: "example_surface", label: "Example", description: "A synthetic surface proving that a new surface is additive." });
+  newSurface.event_types.push({ ...newVerb.event_types.find((type) => type.id === "search.example_refined"), id: "example_surface.opened", surface: "example_surface", verb: "opened" });
   assert.deepEqual(validateEventVocabulary(newSurface), []);
   const surfaceResult = validateDocument("taxonomy/events/v1/event-types.schema.json", newSurface);
   assert.equal(surfaceResult.status, 0, `the vocabulary schema rejects a new surface:\n${surfaceResult.stdout}${surfaceResult.stderr}`);
@@ -766,9 +766,9 @@ test("event vocabulary rejects a type or surface declared twice, and types out o
   duplicateSurface.surfaces.push({ ...duplicateSurface.surfaces[0], label: "Search again" });
   assert.match(validateEventVocabulary(duplicateSurface).join("\n"), /surface search is declared more than once/);
 
-  const appended = structuredClone(withSearchRefined(eventVocabulary));
-  const refined = appended.event_types.splice(appended.event_types.findIndex((type) => type.id === "search.refined"), 1);
-  appended.event_types.push(...refined);
+  const appended = withNewSearchType(eventVocabulary);
+  const added = appended.event_types.splice(appended.event_types.findIndex((type) => type.id === "search.example_refined"), 1);
+  appended.event_types.push(...added);
   assert.match(validateEventVocabulary(appended).join("\n"), /grouped by surface in the order the surfaces are declared/);
 });
 
@@ -798,9 +798,9 @@ test("event vocabulary enforces the past-tense naming rule and its closed except
   assert.match(validateEventVocabulary(danglingPayload).join("\n"), /payload schema that is not defined/);
 
   const undeclaredSurface = structuredClone(eventVocabulary);
-  undeclaredSurface.event_types[0].surface = "browse";
+  undeclaredSurface.event_types[0].surface = "undeclared_surface";
   const undeclaredErrors = validateEventVocabulary(undeclaredSurface).join("\n");
-  assert.match(undeclaredErrors, /undeclared surface: browse/);
+  assert.match(undeclaredErrors, /undeclared surface: undeclared_surface/);
 });
 
 test("both envelopes declare every ADR 0010 column and stay tied to the vocabulary", () => {

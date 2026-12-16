@@ -55,12 +55,12 @@ reviewing and validating its vendored copy.
 
 ## Changing the vocabulary
 
-Adding an event type (a new verb on a surface, or a new surface) takes these edits, all in one reviewed diff. Neither `v1/event-types.schema.json` nor the check gate holds a list or a count of types, so nothing else changes; `scripts/event-type-walkthrough.test.mjs` applies every step below to a scratch copy, runs the gate, and proves that leaving out any one step fails it.
+Adding an event type (a new verb on a surface, or a new surface) takes these edits, all in one reviewed diff. Neither `v1/event-types.schema.json` nor the check gate holds a list or a count of types, so nothing else changes; [`scripts/event-type-walkthrough.test.mjs`](../../scripts/event-type-walkthrough.test.mjs) applies every step below to a scratch copy, runs the gate, and proves that leaving out any one step fails it.
 
 1. **Vocabulary.** Add the type to `event_types` in [`v1/event-types.json`](v1/event-types.json), after the other types of its surface. A new surface also goes in `surfaces` there, in the position its types take.
 2. **Payload.** Add the type's payload schema under `$defs` in [`v1/event-types.json`](v1/event-types.json), closed with `additionalProperties: false`, unless the type reuses an existing one.
 3. **Envelope.** Add the id to the `eventTypeId` enumeration in [`v1/event-envelope.schema.json`](v1/event-envelope.schema.json), in the same position it has in the vocabulary.
-4. **Impression surface** (a new surface only). Add the surface to the `surfaceId` enumeration in [`v1/impression.schema.json`](v1/impression.schema.json).
+4. **Impression surface.** For a new surface only, add the surface to the `surfaceId` enumeration in [`v1/impression.schema.json`](v1/impression.schema.json).
 5. **Fixture.** Add a valid fixture for the new type to [`v1/fixtures/`](v1/fixtures/event-search-query.json), named `event-<surface>-<verb>.json` with dashes for underscores. Fixtures are synthetic and carry no real subject, session, or catalog identifier.
 6. **Golden table.** Add the type to `EVENT_TYPES`, and a new payload to `EVENT_PAYLOADS`, in [`scripts/vocabulary-golden.test.mjs`](../../scripts/vocabulary-golden.test.mjs). This is the reviewed copy that makes a rename or a removal visible: those are a new vocabulary version, not an edit within version 1.
 7. **Reviewed digests.** Record the new SHA-256 of every changed vocabulary and schema file (`shasum -a 256 taxonomy/events/v1/*.json`) in [`taxonomy/vocabularies.sha256`](../vocabularies.sha256).
@@ -70,4 +70,4 @@ Adding an event type (a new verb on a surface, or a new surface) takes these edi
 
 Then run `just check`. `just events` fails until steps 1 to 5 and 7 to 10 agree, and `just test` fails until step 6 does.
 
-Any other change to a file in `v1/`, fixtures included, takes steps 7 to 10 for the files it touches: a schema or vocabulary edit also moves the golden table when a key's target moved or appeared, and a change to a mapping rule comes with a fixture that proves it, so it moves the contract digest too.
+Any other change to a file in `v1/`, fixtures included, takes steps 9 and 10. A change to the vocabulary or one of its schemas also takes step 7, step 8 when `v1/event-types.json` itself changed, and step 6 for every key whose target moved or appeared. A change to a mapping rule comes with a fixture that proves it, so it moves the contract digest too.
