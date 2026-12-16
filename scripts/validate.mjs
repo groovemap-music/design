@@ -65,6 +65,8 @@ const BRAND_FONT_SHA256 = {
   "brand/fonts/Jura[wght].ttf": "188b415d44810d68b4d6b4a8c281f864184c2b8edc5e88e6357c89f7b44075bf",
   "brand/fonts/OFL.txt": "54d85ef76f1fcf89671e196a9bca6b02683c68277caa89d89ff1b63a5fe9c421",
 };
+// 12 SVG, manifest, and CSS outputs, and the 7 PNG and ICO outputs resvg renders from them.
+const BRAND_OUTPUTS = 19;
 const REQUIRED_FILES = [
   ".github/dependabot.yml",
   ".github/workflows/ci.yml",
@@ -86,6 +88,7 @@ const REQUIRED_FILES = [
   "brand/fonts/Jura[wght].ttf",
   "brand/fonts/OFL.txt",
   "brand/mark.mjs",
+  "brand/raster.mjs",
   "brand/render.mjs",
   "brand/tokens.json",
   "catalog/README.md",
@@ -114,9 +117,11 @@ const REQUIRED_FILES = [
   "docs/programs/native-identity-and-events.md",
   "docs/programs/neo4j-to-postgresql-graph.md",
   "fixtures/catalog-valid.json",
+  "mise.lock",
   "scripts/brand-consumers.mjs",
   "scripts/brand-consumers.test.mjs",
   "scripts/brand-font.test.mjs",
+  "scripts/brand-guide.test.mjs",
   "scripts/brand-tokens.mjs",
   "scripts/brand-tokens.test.mjs",
   "scripts/build.mjs",
@@ -595,7 +600,7 @@ function checkWorkflow() {
 
 function checkAssets() {
   const entries = readFileSync(resolve(ROOT, "brand/assets.sha256"), "utf8").trim().split("\n");
-  requireCondition(entries.length === 12, "brand checksum manifest must cover exactly 12 outputs");
+  requireCondition(entries.length === BRAND_OUTPUTS, `brand checksum manifest must cover exactly ${BRAND_OUTPUTS} outputs`);
   const seen = new Set();
   for (const entry of entries) {
     const match = entry.match(/^([a-f0-9]{64})  (brand\/assets\/[a-z0-9.-]+)$/);
@@ -606,7 +611,7 @@ function checkAssets() {
     const actual = sha256(readFileSync(resolve(ROOT, path)));
     requireCondition(actual === expected, `${path} differs from the reviewed infra-source output`);
   }
-  console.log("Verified byte identity of 12 reviewed brand outputs.");
+  console.log(`Verified byte identity of ${BRAND_OUTPUTS} reviewed brand outputs.`);
   for (const [path, expected] of Object.entries(BRAND_FONT_SHA256)) {
     requireCondition(sha256(readFileSync(resolve(ROOT, path))) === expected, `${path} differs from its recorded upstream provenance`);
   }
@@ -624,7 +629,7 @@ function checkLicense() {
   requireCondition(licenseHash === MIT_SHA256, "LICENSE must remain the unmodified approved MIT text");
   const notice = readFileSync(resolve(ROOT, "NOTICE"), "utf8");
   requireCondition(/MIT License/.test(notice) && /does not grant trademark rights/i.test(notice), "NOTICE must retain the copyright/trademark boundary");
-  for (const path of ["Justfile", "brand/font.mjs", "brand/mark.mjs", "brand/render.mjs", "scripts/brand-consumers.mjs", "scripts/brand-consumers.test.mjs", "scripts/brand-font.test.mjs", "scripts/brand-tokens.mjs", "scripts/brand-tokens.test.mjs", "scripts/build.mjs", "scripts/check-governance.mjs", "scripts/check-recipes.mjs", "scripts/check-recipes.test.mjs", "scripts/check-secrets.sh", "scripts/contract-manifests.mjs", "scripts/contract-manifests.test.mjs", "scripts/media-mapper.mjs", "scripts/publication-readiness.mjs", "scripts/tooling.mjs", "scripts/validate.mjs", "scripts/validate.test.mjs", "scripts/validation-policy.mjs", "scripts/vocabulary-digests.mjs", "scripts/vocabulary-golden.test.mjs"]) {
+  for (const path of ["Justfile", "brand/font.mjs", "brand/mark.mjs", "brand/raster.mjs", "brand/render.mjs", "scripts/brand-consumers.mjs", "scripts/brand-consumers.test.mjs", "scripts/brand-font.test.mjs", "scripts/brand-guide.test.mjs", "scripts/brand-tokens.mjs", "scripts/brand-tokens.test.mjs", "scripts/build.mjs", "scripts/check-governance.mjs", "scripts/check-recipes.mjs", "scripts/check-recipes.test.mjs", "scripts/check-secrets.sh", "scripts/contract-manifests.mjs", "scripts/contract-manifests.test.mjs", "scripts/media-mapper.mjs", "scripts/publication-readiness.mjs", "scripts/tooling.mjs", "scripts/validate.mjs", "scripts/validate.test.mjs", "scripts/validation-policy.mjs", "scripts/vocabulary-digests.mjs", "scripts/vocabulary-golden.test.mjs"]) {
     requireCondition(readFileSync(resolve(ROOT, path), "utf8").includes("SPDX-License-Identifier: MIT"), `${path} is missing MIT license metadata`);
   }
   console.log("Verified MIT license metadata and the separate trademark boundary.");
@@ -632,8 +637,16 @@ function checkLicense() {
 
 function checkDependencies() {
   const mise = readFileSync(resolve(ROOT, ".mise.toml"), "utf8");
-  for (const marker of ['gitleaks = "8.30.1"', 'jsonschema = "16.8.0"', 'just = "1.57.0"', 'node = "24.20.0"', 'trufflehog = "3.97.1"']) {
+  for (const marker of ['gitleaks = "8.30.1"', 'jsonschema = "16.8.0"', 'just = "1.57.0"', 'node = "24.20.0"', '"aqua:linebender/resvg" = "0.51.0"', 'trufflehog = "3.97.1"']) {
     requireCondition(mise.includes(marker), `tool pin is missing: ${marker}`);
+  }
+  // resvg renders the brand's PNG and ICO outputs, so CI and contributors must run the same
+  // binary: mise.lock records its download checksum on every platform resvg publishes.
+  const lock = readFileSync(resolve(ROOT, "mise.lock"), "utf8");
+  const resvg = lock.split(/^\[\[tools\./m).find((section) => section.startsWith('"aqua:linebender/resvg"]]')) ?? "";
+  requireCondition(/^version = "0\.51\.0"$/m.test(resvg), "mise.lock must lock aqua:linebender/resvg 0.51.0");
+  for (const platform of ["linux-x64", "macos-arm64", "macos-x64"]) {
+    requireCondition(new RegExp(`platforms\\.${platform}"\\]\\nchecksum = "sha256:[a-f0-9]{64}"`).test(resvg), `mise.lock must record resvg's sha256 for ${platform}`);
   }
   for (const path of ["package.json", "package-lock.json", "pyproject.toml", "uv.lock", "Cargo.toml", "Cargo.lock"]) {
     requireCondition(!existsSync(resolve(ROOT, path)), `unexpected dependency manifest requires an audit policy: ${path}`);
