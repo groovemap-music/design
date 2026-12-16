@@ -1122,29 +1122,9 @@ const IDENTITY_SOURCES = ["catalog", "user", "inference"];
 const ALIAS_COLUMNS = ["provider", "external_id", "entity_kind", "native_id", "valid_from", "valid_to", "confidence", "source", "asserted_at"];
 const ALIAS_UNIQUE_ON = ["provider", "entity_kind", "external_id"];
 
-const EVENT_TYPES_V1 = [
-  "search.query",
-  "search.result_impression",
-  "recommendation.shown",
-  "recommendation.opened",
-  "recommendation.saved",
-  "recommendation.dismissed",
-  "recommendation.hidden",
-  "fit.shown",
-  "fit.opened",
-  "fit.saved",
-  "fit.dismissed",
-  "fit.hidden",
-  "collection.item_added",
-  "collection.item_removed",
-  "collection.item_updated",
-  "wantlist.item_added",
-  "wantlist.item_removed",
-  "consent.granted",
-  "consent.revoked",
-  "account.export_requested",
-  "account.erasure_requested",
-];
+// ADR 0010 closes the naming rule, not the set of event types: adding a surface or a type is additive within version 1.
+// The set is declared once, in taxonomy/events/v1/event-types.json, and every rule below is derived from it. The
+// reviewed copy that makes a rename or a removal visible is the golden table in scripts/vocabulary-golden.test.mjs.
 const EVENT_NOUNS_OF_RECORD = ["query", "result_impression"];
 const CONSENT_PURPOSES = ["product_analytics", "model_training"];
 const EVENT_ENVELOPE_COLUMNS = [
@@ -1251,8 +1231,14 @@ export function validateEventVocabulary(vocabulary) {
 
   const surfaces = (vocabulary?.surfaces ?? []).map((surface) => surface.id);
   const types = vocabulary?.event_types ?? [];
-  if (!sameSequence(types.map((type) => type.id), EVENT_TYPES_V1)) {
-    errors.push("event types must be the closed ADR 0010 version 1 set in declaration order");
+  for (const [kind, ids] of [["surface", surfaces], ["event type", types.map((type) => type.id)]]) {
+    for (const id of new Set(ids.filter((value, index) => ids.indexOf(value) !== index))) errors.push(`${kind} ${id} is declared more than once`);
+  }
+  // Types are grouped by surface, in the order the surfaces are declared, so a new type goes after the other types of
+  // its surface and the envelope enumeration that mirrors this order reads the same way.
+  const surfaceOrder = types.map((type) => surfaces.indexOf(type.surface)).filter((index) => index >= 0);
+  if (surfaceOrder.some((index, position) => position > 0 && index < surfaceOrder[position - 1])) {
+    errors.push("event types must be grouped by surface in the order the surfaces are declared");
   }
   const irregular = new Set(rule.irregular_past_tense ?? []);
   const nouns = new Set(rule.nouns_of_record ?? []);

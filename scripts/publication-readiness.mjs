@@ -8,6 +8,7 @@ import { spawnSync } from "node:child_process";
 import { collectContractInputs, contractHandoff } from "./contract-manifests.mjs";
 import { ROOT as root } from "./tooling.mjs";
 import { EXPECTED_REPOSITORY_COUNT } from "./validation-policy.mjs";
+import { collectVocabularyInputs, validateVocabularyDigests } from "./vocabulary-digests.mjs";
 
 function git(...arguments_) {
   const result = spawnSync("git", arguments_, { cwd: root, encoding: "utf8" });
@@ -42,8 +43,11 @@ if (identity.vocabulary_version !== "1" || identity.native_id_format !== "uuid_v
 
 const eventBytes = readFileSync(resolve(root, "taxonomy/events/v1/event-types.json"));
 const eventTypes = JSON.parse(eventBytes.toString("utf8"));
-if (eventTypes.vocabulary_version !== "1" || eventTypes.event_types.length !== 21) {
-  throw new Error("event-type vocabulary identity changed after validation");
+// The set of event types is declared once, in the vocabulary, and may grow within version 1, so its identity is the
+// reviewed digest of its bytes rather than a count of its types.
+const eventDigestErrors = validateVocabularyDigests(collectVocabularyInputs(root), ["events"]);
+if (eventTypes.vocabulary_version !== "1" || eventDigestErrors.length !== 0) {
+  throw new Error(`event-type vocabulary identity changed after validation${eventDigestErrors.map((error) => `\n- ${error}`).join("")}`);
 }
 
 const identifierBytes = readFileSync(resolve(root, "taxonomy/identifiers/v1/identifier-types.json"));

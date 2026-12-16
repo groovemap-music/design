@@ -707,40 +707,69 @@ test("identity vocabulary rejects a reopened closed set and a closed alias inter
   assert.match(validateIdentityVocabulary(closedInterval).join("\n"), /open alias interval must leave valid_to unset/);
 });
 
-test("event vocabulary carries the closed ADR 0010 version 1 types in order", () => {
+test("event vocabulary declares each surface and type once, grouped by surface, each with its payload", () => {
   assert.deepEqual(validateEventVocabulary(eventVocabulary), []);
-  assert.equal(eventVocabulary.event_types.length, 21);
-  assert.deepEqual(
-    eventVocabulary.event_types.map((type) => type.id),
-    [
-      "search.query",
-      "search.result_impression",
-      "recommendation.shown",
-      "recommendation.opened",
-      "recommendation.saved",
-      "recommendation.dismissed",
-      "recommendation.hidden",
-      "fit.shown",
-      "fit.opened",
-      "fit.saved",
-      "fit.dismissed",
-      "fit.hidden",
-      "collection.item_added",
-      "collection.item_removed",
-      "collection.item_updated",
-      "wantlist.item_added",
-      "wantlist.item_removed",
-      "consent.granted",
-      "consent.revoked",
-      "account.export_requested",
-      "account.erasure_requested",
-    ],
-  );
+  const ids = eventVocabulary.event_types.map((type) => type.id);
+  assert.equal(new Set(ids).size, ids.length);
   assert.deepEqual(eventVocabulary.consent_purposes, ["product_analytics", "model_training"]);
   for (const type of eventVocabulary.event_types) {
     assert.equal(type.id, `${type.surface}.${type.verb}`);
     assert.ok(type.payload_schema.slice("#/$defs/".length) in eventVocabulary.$defs);
   }
+  const accepted = validateDocument("taxonomy/events/v1/event-types.schema.json", eventVocabulary);
+  assert.equal(accepted.status, 0, `${accepted.stdout}${accepted.stderr}`);
+});
+
+// ADR 0010 closes the naming rule, not the set: a new verb on a surface, or a new surface, is additive within
+// version 1. Neither the vocabulary's schema nor its rules may hold a second copy of the set that a new type outgrows.
+// The ids here are deliberately unlike any real type, so a real addition never collides with them.
+function withNewSearchType(vocabulary) {
+  const grown = structuredClone(vocabulary);
+  const after = grown.event_types.findLastIndex((type) => type.surface === "search") + 1;
+  grown.event_types.splice(after, 0, {
+    id: "search.example_refined",
+    surface: "search",
+    verb: "example_refined",
+    schema_version: 1,
+    description: "A synthetic type proving that a new verb is additive.",
+    payload_schema: "#/$defs/example_refined",
+  });
+  grown.$defs.example_refined = {
+    type: "object",
+    additionalProperties: false,
+    required: ["request_id"],
+    properties: { request_id: { $ref: "#/$defs/uuid" } },
+  };
+  return grown;
+}
+
+test("a new event type or surface under the naming rule is additive within version 1", () => {
+  const newVerb = withNewSearchType(eventVocabulary);
+  assert.deepEqual(validateEventVocabulary(newVerb), []);
+  const verbResult = validateDocument("taxonomy/events/v1/event-types.schema.json", newVerb);
+  assert.equal(verbResult.status, 0, `the vocabulary schema rejects a new type:\n${verbResult.stdout}${verbResult.stderr}`);
+
+  const newSurface = structuredClone(newVerb);
+  newSurface.surfaces.push({ id: "example_surface", label: "Example", description: "A synthetic surface proving that a new surface is additive." });
+  newSurface.event_types.push({ ...newVerb.event_types.find((type) => type.id === "search.example_refined"), id: "example_surface.opened", surface: "example_surface", verb: "opened" });
+  assert.deepEqual(validateEventVocabulary(newSurface), []);
+  const surfaceResult = validateDocument("taxonomy/events/v1/event-types.schema.json", newSurface);
+  assert.equal(surfaceResult.status, 0, `the vocabulary schema rejects a new surface:\n${surfaceResult.stdout}${surfaceResult.stderr}`);
+});
+
+test("event vocabulary rejects a type or surface declared twice, and types out of surface order", () => {
+  const duplicateType = structuredClone(eventVocabulary);
+  duplicateType.event_types.splice(1, 0, { ...duplicateType.event_types[0], description: "The same id again." });
+  assert.match(validateEventVocabulary(duplicateType).join("\n"), /event type search\.query is declared more than once/);
+
+  const duplicateSurface = structuredClone(eventVocabulary);
+  duplicateSurface.surfaces.push({ ...duplicateSurface.surfaces[0], label: "Search again" });
+  assert.match(validateEventVocabulary(duplicateSurface).join("\n"), /surface search is declared more than once/);
+
+  const appended = withNewSearchType(eventVocabulary);
+  const added = appended.event_types.splice(appended.event_types.findIndex((type) => type.id === "search.example_refined"), 1);
+  appended.event_types.push(...added);
+  assert.match(validateEventVocabulary(appended).join("\n"), /grouped by surface in the order the surfaces are declared/);
 });
 
 test("event vocabulary enforces the past-tense naming rule and its closed exceptions", () => {
@@ -769,9 +798,9 @@ test("event vocabulary enforces the past-tense naming rule and its closed except
   assert.match(validateEventVocabulary(danglingPayload).join("\n"), /payload schema that is not defined/);
 
   const undeclaredSurface = structuredClone(eventVocabulary);
-  undeclaredSurface.event_types[0].surface = "browse";
+  undeclaredSurface.event_types[0].surface = "undeclared_surface";
   const undeclaredErrors = validateEventVocabulary(undeclaredSurface).join("\n");
-  assert.match(undeclaredErrors, /undeclared surface: browse/);
+  assert.match(undeclaredErrors, /undeclared surface: undeclared_surface/);
 });
 
 test("both envelopes declare every ADR 0010 column and stay tied to the vocabulary", () => {
@@ -801,7 +830,10 @@ test("both envelopes declare every ADR 0010 column and stay tied to the vocabula
 test("event fixtures cover every type, both envelopes, and the required rejections", () => {
   assert.deepEqual(validateEventFixtureSet(eventVocabulary, eventFixtures), []);
   const valid = eventFixtures.filter((entry) => entry.valid);
-  assert.equal(new Set(valid.filter((entry) => entry.envelope === "event").map((entry) => entry.document.event_type)).size, 21);
+  assert.equal(
+    new Set(valid.filter((entry) => entry.envelope === "event").map((entry) => entry.document.event_type)).size,
+    eventVocabulary.event_types.length,
+  );
   assert.ok(valid.some((entry) => entry.envelope === "impression"));
 
   const missingRejection = eventFixtures.filter((entry) => entry.rejection !== "unknown-event-type");
