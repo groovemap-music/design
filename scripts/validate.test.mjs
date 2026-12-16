@@ -23,7 +23,7 @@ import {
   validateTargetedDefectAudit,
   validateTelemetryDecision,
 } from "./validation-policy.mjs";
-import { trackedFiles, validateCatalogContract as validateCatalogContractEntry } from "./validate.mjs";
+import { trackedFiles, validateAutomationPin, validateCatalogContract as validateCatalogContractEntry } from "./validate.mjs";
 
 import schema from "../catalog/repositories.schema.json" with { type: "json" };
 import fixture from "../fixtures/catalog-valid.json" with { type: "json" };
@@ -939,4 +939,18 @@ test("publication handoff carries the identifier and company-role vocabulary dig
   assert.match(script, /company_roles_sha256: createHash\("sha256"\)/);
   assert.match(script, /identifier_type_count: identifierTypes\.identifier_types\.length/);
   assert.match(script, /company_role_category_count: companyRoles\.role_categories\.length/);
+});
+
+test("automation pin is validated by shape so version bumps pass", () => {
+  const base = "    uses: groovemap-music/automation/.github/workflows/reusable-ci.yml";
+  const sha = "8e00573c94eac5e4f9a5cad6b989b51f6572fde5";
+  const other = "0123456789abcdef0123456789abcdef01234567";
+  assert.equal(validateAutomationPin(`${base}@${sha} # v0.1.0`), null);
+  assert.equal(validateAutomationPin(`${base}@${other} # v0.2.13`), null);
+  assert.notEqual(validateAutomationPin(`${base}@${sha}`), null);
+  assert.notEqual(validateAutomationPin(`${base}@${sha} # main`), null);
+  assert.notEqual(validateAutomationPin(`${base}@8e00573 # v0.1.0`), null);
+  assert.notEqual(validateAutomationPin(`${base}@${sha.toUpperCase()} # v0.1.0`), null);
+  assert.notEqual(validateAutomationPin(`${base}@${sha} # v0.1`), null);
+  assert.notEqual(validateAutomationPin(`${base}@${sha} # v0.1.0\n${base}@${other} # v0.1.0`), null);
 });
