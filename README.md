@@ -56,6 +56,7 @@ Repository-specific recipes keep design capabilities visible instead of hiding t
 | Recipe | Purpose |
 | --- | --- |
 | `policy-check` | Validate public governance, the local recipe-provider contract, immutable CI, and exposure boundaries. |
+| `hygiene` | Run CI's publication-hygiene check from the script pinned by the automation revision; `just hygiene --fetch` caches it during `setup`. |
 | `links` | Verify repository-local Markdown references without contacting remote services. |
 | `catalog` | Validate the canonical public repository catalog and its closed schema. |
 | `taxonomy` | Validate the canonical media vocabulary, schemas, mapper, and conformance fixtures. |
