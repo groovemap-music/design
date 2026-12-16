@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 
+import { collectContractInputs, contractHandoff } from "./contract-manifests.mjs";
 import { ROOT as root } from "./tooling.mjs";
 import { EXPECTED_REPOSITORY_COUNT } from "./validation-policy.mjs";
 
@@ -57,6 +58,11 @@ if (companyRoles.vocabulary_version !== "1" || companyRoles.role_categories.leng
   throw new Error("company-role vocabulary identity changed after validation");
 }
 
+// One contract digest per vendored vocabulary, covering the vocabulary, its schemas, and every fixture. This throws
+// when a contract file is not in its manifest or the manifest has no CHANGELOG.md line, so the handoff never names
+// a contract consumers were not told about.
+const contracts = contractHandoff(collectContractInputs(root));
+
 const handoff = {
   schema_version: 1,
   design_commit: git("rev-parse", "HEAD"),
@@ -83,6 +89,7 @@ const handoff = {
   company_roles_sha256: createHash("sha256").update(companyRoleBytes).digest("hex"),
   company_roles_version: companyRoles.vocabulary_version,
   company_role_category_count: companyRoles.role_categories.length,
+  ...contracts,
   publication_action_performed: false,
 };
 

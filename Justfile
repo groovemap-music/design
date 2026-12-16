@@ -25,6 +25,8 @@ lint:
     {{tool}} node --check scripts/check-governance.mjs
     {{tool}} node --check scripts/check-recipes.mjs
     {{tool}} node --check scripts/check-recipes.test.mjs
+    {{tool}} node --check scripts/contract-manifests.mjs
+    {{tool}} node --check scripts/contract-manifests.test.mjs
     {{tool}} node --check scripts/genre-tree.mjs
     {{tool}} node --check scripts/genre-tree.test.mjs
     {{tool}} node --check scripts/mb-tag-drift.mjs

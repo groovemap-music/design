@@ -37,6 +37,7 @@ import {
 } from "./validation-policy.mjs";
 import { ROOT, sha256 } from "./tooling.mjs";
 import { VENDORED_VOCABULARIES, VOCABULARY_MANIFEST, collectVocabularyInputs, validateVocabularyDigests, vocabularyFiles } from "./vocabulary-digests.mjs";
+import { CHANGELOG, collectContractInputs, contractManifestPath, validateContractManifests } from "./contract-manifests.mjs";
 export {
   extractLinks,
   findExposureIssues,
@@ -70,6 +71,7 @@ const REQUIRED_FILES = [
   ".gitignore",
   ".mise.toml",
   "AGENTS.md",
+  "CHANGELOG.md",
   "CONTRIBUTING.md",
   "Justfile",
   "LICENSE",
@@ -122,6 +124,8 @@ const REQUIRED_FILES = [
   "scripts/check-recipes.mjs",
   "scripts/check-recipes.test.mjs",
   "scripts/check-secrets.sh",
+  "scripts/contract-manifests.mjs",
+  "scripts/contract-manifests.test.mjs",
   "scripts/discogs-genre-tree.py",
   "scripts/genre-tree.mjs",
   "scripts/genre-tree.test.mjs",
@@ -141,6 +145,7 @@ const REQUIRED_FILES = [
   "scripts/vocabulary-digests.mjs",
   "scripts/vocabulary-golden.test.mjs",
   "taxonomy/company-roles/README.md",
+  "taxonomy/company-roles/v1/contract.sha256",
   "taxonomy/company-roles/v1/company-block.schema.json",
   "taxonomy/company-roles/v1/company-roles.json",
   "taxonomy/company-roles/v1/company-roles.schema.json",
@@ -155,6 +160,7 @@ const REQUIRED_FILES = [
   "taxonomy/company-roles/v1/fixtures/discogs-rights-holders.json",
   "taxonomy/company-roles/v1/fixtures/discogs-unmapped-role.json",
   "taxonomy/events/README.md",
+  "taxonomy/events/v1/contract.sha256",
   "taxonomy/events/v1/event-envelope.schema.json",
   "taxonomy/events/v1/event-types.json",
   "taxonomy/events/v1/event-types.schema.json",
@@ -182,6 +188,7 @@ const REQUIRED_FILES = [
   "taxonomy/events/v1/fixtures/invalid-impression-missing-policy-id.json",
   "taxonomy/events/v1/impression.schema.json",
   "taxonomy/identifiers/README.md",
+  "taxonomy/identifiers/v1/contract.sha256",
   "taxonomy/identifiers/v1/fixtures/discogs-absent-catalogue-number.json",
   "taxonomy/identifiers/v1/fixtures/discogs-asin-and-isrc.json",
   "taxonomy/identifiers/v1/fixtures/discogs-barcode-and-catalogue-number.json",
@@ -198,6 +205,7 @@ const REQUIRED_FILES = [
   "taxonomy/identifiers/v1/identifier-types.json",
   "taxonomy/identifiers/v1/identifier-types.schema.json",
   "taxonomy/identity/README.md",
+  "taxonomy/identity/v1/contract.sha256",
   "taxonomy/identity/v1/identity-vocabulary.json",
   "taxonomy/identity/v1/identity-vocabulary.schema.json",
   "taxonomy/mb-tag-genre/README.md",
@@ -219,6 +227,7 @@ const REQUIRED_FILES = [
   "taxonomy/mb-tag-genre/v1/mb-tag-vocabulary.json",
   "taxonomy/mb-tag-genre/v1/mb-tag-vocabulary.schema.json",
   "taxonomy/media/README.md",
+  "taxonomy/media/v1/contract.sha256",
   "taxonomy/media/v1/media-block.schema.json",
   "taxonomy/media/v1/media-taxonomy.json",
   "taxonomy/media/v1/media-taxonomy.schema.json",
@@ -289,12 +298,17 @@ function checkCatalog() {
 }
 
 // A vendored vocabulary's bytes must match its reviewed digest in taxonomy/vocabularies.sha256, and its README's
-// promotion record must name that same digest.
+// promotion record must name that same digest. Its whole contract (vocabulary, schemas, and every fixture) must match
+// its v1/contract.sha256, and the latest CHANGELOG.md line for it must name that manifest's digest.
 function checkVocabularyDigests(name) {
   const errors = validateVocabularyDigests(collectVocabularyInputs(ROOT), [name]);
   requireCondition(errors.length === 0, `reviewed ${name} vocabulary digests:\n- ${errors.join("\n- ")}`);
   const family = VENDORED_VOCABULARIES.find((candidate) => candidate.name === name);
   console.log(`Verified ${vocabularyFiles(family).length} ${name} vocabulary and schema file(s) against ${VOCABULARY_MANIFEST} and the promotion record in ${family.readme}.`);
+  const contract = collectContractInputs(ROOT);
+  const contractErrors = validateContractManifests(contract, [name]);
+  requireCondition(contractErrors.length === 0, `${name} contract manifest:\n- ${contractErrors.join("\n- ")}`);
+  console.log(`Verified all ${Object.keys(contract.files[name]).length} ${name} contract file(s) against ${contractManifestPath(family)} and its latest line in ${CHANGELOG}.`);
 }
 
 function runJsonSchema(arguments_, message) {
@@ -607,7 +621,7 @@ function checkLicense() {
   requireCondition(licenseHash === MIT_SHA256, "LICENSE must remain the unmodified approved MIT text");
   const notice = readFileSync(resolve(ROOT, "NOTICE"), "utf8");
   requireCondition(/MIT License/.test(notice) && /does not grant trademark rights/i.test(notice), "NOTICE must retain the copyright/trademark boundary");
-  for (const path of ["Justfile", "brand/font.mjs", "brand/mark.mjs", "brand/render.mjs", "scripts/brand-font.test.mjs", "scripts/brand-tokens.mjs", "scripts/brand-tokens.test.mjs", "scripts/build.mjs", "scripts/check-governance.mjs", "scripts/check-recipes.mjs", "scripts/check-recipes.test.mjs", "scripts/check-secrets.sh", "scripts/media-mapper.mjs", "scripts/publication-readiness.mjs", "scripts/tooling.mjs", "scripts/validate.mjs", "scripts/validate.test.mjs", "scripts/validation-policy.mjs", "scripts/vocabulary-digests.mjs", "scripts/vocabulary-golden.test.mjs"]) {
+  for (const path of ["Justfile", "brand/font.mjs", "brand/mark.mjs", "brand/render.mjs", "scripts/brand-font.test.mjs", "scripts/brand-tokens.mjs", "scripts/brand-tokens.test.mjs", "scripts/build.mjs", "scripts/check-governance.mjs", "scripts/check-recipes.mjs", "scripts/check-recipes.test.mjs", "scripts/check-secrets.sh", "scripts/contract-manifests.mjs", "scripts/contract-manifests.test.mjs", "scripts/media-mapper.mjs", "scripts/publication-readiness.mjs", "scripts/tooling.mjs", "scripts/validate.mjs", "scripts/validate.test.mjs", "scripts/validation-policy.mjs", "scripts/vocabulary-digests.mjs", "scripts/vocabulary-golden.test.mjs"]) {
     requireCondition(readFileSync(resolve(ROOT, path), "utf8").includes("SPDX-License-Identifier: MIT"), `${path} is missing MIT license metadata`);
   }
   console.log("Verified MIT license metadata and the separate trademark boundary.");
