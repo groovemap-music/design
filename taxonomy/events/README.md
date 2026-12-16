@@ -34,6 +34,10 @@ shasum -a 256 taxonomy/events/v1/event-types.json
 
 `just publication-readiness` prints the same digest as `event_types_sha256` next to the catalog, media, and identity digests, so consumers can pin a reviewed commit and its vocabularies together.
 
+## Contract manifest
+
+The vocabulary digest alone does not cover what consumers vendor: they also vendor its three schemas and replay every fixture in `v1/fixtures/`. [`v1/contract.sha256`](v1/contract.sha256) lists the SHA-256 of every file in `v1/`, and its own SHA-256 is the contract digest, which `just publication-readiness` prints as `events_contract_sha256`. A consumer pins the contract digest in its source record next to the vocabulary digest and checks its vendored copies against the manifest; `shasum -a 256 -c contract.sha256` run inside a copy of the `v1/` directory does the same check. [`CHANGELOG.md`](../../CHANGELOG.md) has one line per contract change, with the new contract digest and who must re-vendor.
+
 ## Current promotion record
 
 The canonical v1 bytes have SHA-256
@@ -52,3 +56,5 @@ reviewing and validating its vendored copy.
 ## Changing the vocabulary
 
 Add the surface or the type in `event-types.json`, add its payload schema under `$defs`, add the matching envelope enumeration, add a valid fixture for the new type, and run `just check`. The fixtures are synthetic and carry no real subject, session, or catalog identifier. A change to the vocabulary or one of its schemas carries three more edits in the same reviewed diff: the golden table in [`scripts/vocabulary-golden.test.mjs`](../../scripts/vocabulary-golden.test.mjs) for every key whose target moved or appeared, the new digest in [`taxonomy/vocabularies.sha256`](../vocabularies.sha256), and the promotion record above, which names the new digest and says which consumers still pin the previous one until they re-vendor.
+
+Any change to a file in `v1/`, fixtures included, also regenerates [`v1/contract.sha256`](v1/contract.sha256) with `mise exec -- node scripts/contract-manifests.mjs --write` and adds a line to [`CHANGELOG.md`](../../CHANGELOG.md) that names the new contract digest and every repository that must re-vendor. `just events` fails until both are in the same reviewed diff. A change to a mapping rule comes with a fixture that proves it, so it moves the contract digest too.
