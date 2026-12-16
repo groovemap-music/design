@@ -4,7 +4,7 @@ This repository is the source of truth for GrooveMap's public design contracts: 
 
 ## Quick start
 
-You need [`mise`](https://mise.jdx.dev/) to install the pinned toolchain (Node.js, `just`, the JSON Schema validator, and the secret scanners). Nothing else is required, and no credentials or network services are used.
+You need [`mise`](https://mise.jdx.dev/) to install the pinned toolchain (Node.js, `just`, the JSON Schema validator, the secret scanners, and the resvg rasterizer), at the versions in `.mise.toml` and the checksums in `mise.lock`. resvg publishes builds for Linux x86-64 and macOS only, so `just check` runs there. Nothing else is required, and no credentials or network services are used.
 
 ```sh
 mise install              # install the pinned tools, including just
@@ -14,7 +14,7 @@ mise exec -- just --list  # list every recipe
 
 `just` is installed by `mise`, so it is not on your `PATH` until mise provides it. If mise asks you to trust the repository's `.mise.toml`, run `mise trust` once. In a shell where [mise is activated](https://mise.jdx.dev/getting-started.html), you can drop the `mise exec --` prefix and run `just check` directly. The rest of this repository's documentation writes recipes that way.
 
-To change the brand, edit the sources in `brand/`, run `just brand-render`, and commit the regenerated assets with the change. See the [brand guide](brand/README.md).
+To use the brand in a site or application, follow [Use the brand](brand/README.md#use-the-brand). To change the brand, edit the sources in `brand/`, run `just brand-render`, and commit the regenerated assets with the change. See the [brand guide](brand/README.md).
 
 ## What lives here
 
@@ -47,7 +47,7 @@ The [brand guide](brand/README.md) documents the source layout, asset reproducti
 
 ## Validation and automation
 
-Install the pinned tools with `mise install` (CI runs the same step as `just setup`), then run the credential-free `just check` gate. It verifies local links, the public catalog and the media, identity, event, identifier, and company-role vocabularies through a pinned standards-compliant JSON Schema 2020-12 implementation, those vocabularies' reviewed digests in `taxonomy/vocabularies.sha256` and their per-key golden tables, each vocabulary's contract manifest (`v1/contract.sha256`: the vocabulary, its schemas, and every fixture) against its latest line in [`CHANGELOG.md`](CHANGELOG.md), the immutable CI caller, license metadata, public-content safety, full-history secret scans, deterministic rendering, the reviewed 12-asset checksum set, and a deterministic package containing the assets and applicable notices.
+Install the pinned tools with `mise install` (CI runs the same step as `just setup`), then run the credential-free `just check` gate. It verifies local links, the public catalog and the media, identity, event, identifier, and company-role vocabularies through a pinned standards-compliant JSON Schema 2020-12 implementation, those vocabularies' reviewed digests in `taxonomy/vocabularies.sha256` and their per-key golden tables, each vocabulary's contract manifest (`v1/contract.sha256`: the vocabulary, its schemas, and every fixture) against its latest line in [`CHANGELOG.md`](CHANGELOG.md), the immutable CI caller, license metadata, public-content safety, full-history secret scans, deterministic rendering, the reviewed 19-asset checksum set (SVG outputs and their PNG and ICO copies, rendered by a pinned resvg), and a deterministic package containing the assets and applicable notices.
 
 Pull requests and pushes to `main` use the reusable GrooveMap CI workflow pinned to an immutable automation commit. Dependabot opens ordinary pull requests, so dependency updates execute the same required job and complete validation graph as contributor pull requests; there is no actor-specific reduced path.
 

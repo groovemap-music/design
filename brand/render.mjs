@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { ROOT } from "../scripts/tooling.mjs";
 import { loadFont, outlineText } from "./font.mjs";
 import { markBody } from "./mark.mjs";
+import { RASTERS, packIco, requireRasterizer, samePixels } from "./raster.mjs";
 
 const root = join(ROOT, "brand");
 const assetsDir = join(root, "assets");
@@ -110,15 +111,30 @@ const cssVariables = [
 const cssLines = cssVariables.map(([name, value]) => `  --groovemap-${name}: ${value};`).join("\n");
 outputs.set("tokens.css", `:root {\n${cssLines}\n}\n`);
 
+// PNG and ICO copies of the SVGs, for places that do not take SVG (link previews, GitHub's social
+// preview and avatars, iOS home screens, legacy favicons). The pinned resvg renders them once
+// here from the SVG bytes above, so every consumer vendors the same reviewed pixels.
+const rasterizer = requireRasterizer(ROOT);
+for (const { name, source, sizes } of RASTERS) {
+  const pngs = sizes.map(([width, height]) => rasterizer(outputs.get(source), width, height));
+  outputs.set(name, name.endsWith(".ico") ? packIco(pngs) : pngs[0]);
+}
+
+const rasterNames = new Set(RASTERS.map(({ name }) => name));
 await mkdir(assetsDir, { recursive: true });
 const differences = [];
 for (const [name, content] of outputs) {
   const path = join(assetsDir, name);
+  const bytes = Buffer.isBuffer(content) ? content : Buffer.from(content, "utf8");
+  const existing = await readFile(path).catch(() => null);
+  // A raster matches when it decodes to exactly the pixels a fresh render shows. Its bytes are
+  // pinned separately by assets.sha256, so a re-render never rewrites a raster whose pixels
+  // are unchanged.
+  const matches = existing !== null && (rasterNames.has(name) ? samePixels(name, existing, bytes) : existing.equals(bytes));
   if (check) {
-    const existing = await readFile(path, "utf8").catch(() => null);
-    if (existing !== content) differences.push(name);
-  } else {
-    await writeFile(path, content, "utf8");
+    if (!matches) differences.push(name);
+  } else if (!matches) {
+    await writeFile(path, bytes);
   }
 }
 

@@ -17,10 +17,12 @@ check: lint test policy-check links catalog taxonomy identity events identifiers
 lint:
     {{tool}} node --check brand/font.mjs
     {{tool}} node --check brand/mark.mjs
+    {{tool}} node --check brand/raster.mjs
     {{tool}} node --check brand/render.mjs
     {{tool}} node --check scripts/brand-consumers.mjs
     {{tool}} node --check scripts/brand-consumers.test.mjs
     {{tool}} node --check scripts/brand-font.test.mjs
+    {{tool}} node --check scripts/brand-guide.test.mjs
     {{tool}} node --check scripts/brand-tokens.mjs
     {{tool}} node --check scripts/brand-tokens.test.mjs
     {{tool}} node --check scripts/build.mjs
