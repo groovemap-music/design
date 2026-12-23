@@ -1,0 +1,27 @@
+name: Automation pin
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/ci.yml
+      - .github/workflows/automation-pin.yml
+      - scripts/verify-automation-pin.mjs
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/ci.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Anonymous `git ls-remote`: no token is added. If the automation repository is not
+      # publicly readable this step fails by design; do not paper over it with a credential.
+      - run: node scripts/verify-automation-pin.mjs

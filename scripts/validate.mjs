@@ -15,6 +15,7 @@ import {
   findExposureIssues,
   sorted,
   validateActionReference,
+  validateAutomationPin,
   validateCanonicalCatalog,
   validateCatalogContract,
   validateCompanyFixtureSet,
@@ -42,6 +43,7 @@ export {
   extractLinks,
   findExposureIssues,
   validateActionReference,
+  validateAutomationPin,
   validateCanonicalCatalog,
   validateCatalogContract,
   validateEventEnvelopeContract,
@@ -58,7 +60,6 @@ export {
   validateTelemetryDecision,
 } from "./validation-policy.mjs";
 
-const AUTOMATION_REVISION = "dbf22ed83d486e9484fc8c6385c7c3e5995700e4";
 const MIT_SHA256 = "9572d39cdc09c0b2cd792a14fef5dcc4ed1b955d9b1ea2a3d0c058221fa5f391";
 // Jura and its license as published in google/fonts ofl/jura at 6e4b84c976cadb3c49a40fd9a1c203e4f7fcf2da.
 const BRAND_FONT_SHA256 = {
@@ -564,13 +565,11 @@ function validateExpectedBlocks(name, blockSchema, fixtures, message) {
 function checkWorkflow() {
   const workflowPath = resolve(ROOT, ".github/workflows/ci.yml");
   const workflow = readFileSync(workflowPath, "utf8");
-  const callers = [...workflow.matchAll(/uses:\s+(\S+)/g)].map((match) => match[1]);
+  const callerLines = workflow.split("\n").filter((line) => /^\s*(?:-\s+)?uses:\s/.test(line));
+  const callers = callerLines.map((line) => /uses:\s+(\S+)/.exec(line)[1]);
   requireCondition(callers.length === 1, "CI must contain exactly one external reusable-workflow reference");
   for (const caller of callers) requireCondition(validateActionReference(caller) === null, validateActionReference(caller));
-  requireCondition(
-    callers[0] === `groovemap-music/automation/.github/workflows/reusable-ci.yml@${AUTOMATION_REVISION}`,
-    "CI must pin the approved automation revision",
-  );
+  requireCondition(validateAutomationPin(callerLines[0]) === null, validateAutomationPin(callerLines[0]));
   for (const marker of [
     "pull_request:",
     "branches: [main]",

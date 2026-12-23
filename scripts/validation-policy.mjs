@@ -75,6 +75,21 @@ export function validateActionReference(reference) {
     : `external action reference is not pinned to a full commit: ${reference}`;
 }
 
+const AUTOMATION_WORKFLOW = "groovemap-music/automation/.github/workflows/reusable-ci.yml";
+
+// The automation pin must read `@<full 40-char sha> # vX.Y.Z`, the form Dependabot moves.
+// Returns null when valid, otherwise a message.
+export function validateAutomationPin(line) {
+  const match = /^\s*(?:-\s+)?uses:\s+(\S+)(?:\s+#\s*(\S.*?))?\s*$/.exec(line);
+  if (!match) return "CI must contain a uses: line for the automation workflow";
+  const [, reference, comment] = match;
+  const at = reference.indexOf("@");
+  if (reference.slice(0, at) !== AUTOMATION_WORKFLOW) return `CI must call ${AUTOMATION_WORKFLOW}`;
+  if (!/^[a-f0-9]{40}$/.test(reference.slice(at + 1))) return "CI must pin the automation workflow to a full 40-character commit";
+  if (!/^v\d+\.\d+\.\d+$/.test(comment ?? "")) return "CI automation pin must carry a release comment such as '# v0.1.0'";
+  return null;
+}
+
 export function findExposureIssues(content) {
   return EXPOSURE_PATTERNS.filter(([, pattern]) => pattern.test(content)).map(([name]) => name);
 }

@@ -48,6 +48,8 @@ lint:
     {{tool}} node --check scripts/validate.mjs
     {{tool}} node --check scripts/validate.test.mjs
     {{tool}} node --check scripts/validation-policy.mjs
+    {{tool}} node --check scripts/verify-automation-pin.mjs
+    {{tool}} node --check scripts/verify-automation-pin.test.mjs
     {{tool}} node --check scripts/vocabulary-digests.mjs
     {{tool}} node --check scripts/vocabulary-golden.test.mjs
     bash -n scripts/check-secrets.sh
