@@ -15,6 +15,7 @@ import {
   findExposureIssues,
   findRepositoryCountClaims,
   validateActionReference,
+  validateAutomationPin,
   validateCanonicalCatalog,
   validateCatalogContract,
   validateFixtureSet,
@@ -74,6 +75,19 @@ test("validateActionReference requires an immutable external revision", () => {
   assert.equal(validateActionReference("./.github/actions/local"), null);
   assert.equal(validateActionReference("owner/repo/action@0123456789abcdef0123456789abcdef01234567"), null);
   assert.match(validateActionReference("owner/repo/action@main"), /full commit/);
+});
+
+test("validateAutomationPin accepts a Dependabot-style bump and refuses unversioned pins", () => {
+  const workflow = "groovemap-music/automation/.github/workflows/reusable-ci.yml";
+  const sha = "8e00573c94eac5e4f9a5cad6b989b51f6572fde5";
+  const bumped = "0123456789abcdef0123456789abcdef01234567";
+  assert.equal(validateAutomationPin(`    uses: ${workflow}@${sha} # v0.1.0`), null);
+  assert.equal(validateAutomationPin(`    uses: ${workflow}@${bumped} # v0.2.3`), null);
+  assert.match(validateAutomationPin(`    uses: ${workflow}@${sha}`), /release comment/);
+  assert.match(validateAutomationPin(`    uses: ${workflow}@${sha} # main`), /release comment/);
+  assert.match(validateAutomationPin(`    uses: ${workflow}@8e00573 # v0.1.0`), /full 40-character/);
+  assert.match(validateAutomationPin(`    uses: ${workflow}@main # v0.1.0`), /full 40-character/);
+  assert.match(validateAutomationPin(`    uses: other/repo/.github/workflows/x.yml@${sha} # v0.1.0`), /must call/);
 });
 
 test("findExposureIssues detects private-boundary material without storing it", () => {
