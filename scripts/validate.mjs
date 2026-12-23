@@ -590,7 +590,7 @@ function checkLicense() {
 
 function checkDependencies() {
   const mise = readFileSync(resolve(ROOT, ".mise.toml"), "utf8");
-  for (const marker of ['gitleaks = "8.30.1"', 'jsonschema = "16.8.0"', 'just = "1.57.0"', 'node = "24.20.0"', 'trufflehog = "3.97.1"']) {
+  for (const marker of ['gitleaks = "8.30.1"', 'jsonschema = "16.8.0"', 'just = "1.57.0"', 'node = "24.20.0"', 'trufflehog = "3.97.1"', 'uv = "0.13.7"']) {
     requireCondition(mise.includes(marker), `tool pin is missing: ${marker}`);
   }
   for (const path of ["package.json", "package-lock.json", "pyproject.toml", "uv.lock", "Cargo.toml", "Cargo.lock"]) {
