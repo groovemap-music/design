@@ -54,7 +54,7 @@ export {
   validateTelemetryDecision,
 } from "./validation-policy.mjs";
 
-const AUTOMATION_REVISION = "dbf22ed83d486e9484fc8c6385c7c3e5995700e4";
+const AUTOMATION_REVISION = "8e00573c94eac5e4f9a5cad6b989b51f6572fde5";
 const MIT_SHA256 = "9572d39cdc09c0b2cd792a14fef5dcc4ed1b955d9b1ea2a3d0c058221fa5f391";
 // Jura and its license as published in google/fonts ofl/jura at 6e4b84c976cadb3c49a40fd9a1c203e4f7fcf2da.
 const BRAND_FONT_SHA256 = {
