@@ -54,7 +54,18 @@ export {
   validateTelemetryDecision,
 } from "./validation-policy.mjs";
 
-const AUTOMATION_REVISION = "8e00573c94eac5e4f9a5cad6b989b51f6572fde5";
+const AUTOMATION_PIN =
+  /^\s*uses:\s+groovemap-music\/automation\/\.github\/workflows\/reusable-ci\.yml@[0-9a-f]{40} # v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\s*$/;
+
+// Validate the shape of the automation pin, not a fixed commit, so Dependabot version bumps keep passing.
+export function validateAutomationPin(workflow) {
+  const lines = workflow.split("\n").filter((line) => /^\s*uses:\s/.test(line));
+  if (lines.length !== 1) return "CI must contain exactly one external reusable-workflow reference";
+  if (!AUTOMATION_PIN.test(lines[0])) {
+    return "CI must pin groovemap-music/automation/.github/workflows/reusable-ci.yml@<40 lowercase hex> # v<semver>";
+  }
+  return null;
+}
 const MIT_SHA256 = "9572d39cdc09c0b2cd792a14fef5dcc4ed1b955d9b1ea2a3d0c058221fa5f391";
 // Jura and its license as published in google/fonts ofl/jura at 6e4b84c976cadb3c49a40fd9a1c203e4f7fcf2da.
 const BRAND_FONT_SHA256 = {
@@ -520,10 +531,8 @@ function checkWorkflow() {
   const callers = [...workflow.matchAll(/uses:\s+(\S+)/g)].map((match) => match[1]);
   requireCondition(callers.length === 1, "CI must contain exactly one external reusable-workflow reference");
   for (const caller of callers) requireCondition(validateActionReference(caller) === null, validateActionReference(caller));
-  requireCondition(
-    callers[0] === `groovemap-music/automation/.github/workflows/reusable-ci.yml@${AUTOMATION_REVISION}`,
-    "CI must pin the approved automation revision",
-  );
+  const pinError = validateAutomationPin(workflow);
+  requireCondition(pinError === null, pinError);
   for (const marker of [
     "pull_request:",
     "branches: [main]",
