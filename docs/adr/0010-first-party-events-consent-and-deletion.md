@@ -1,6 +1,6 @@
 # ADR 0010: First-party events, consent, and deletion closure
 
-- Status: Accepted
+- Status: Accepted; amended 2026-12-23
 
 ## Context
 
@@ -139,7 +139,9 @@ whether the writer is working.
 
 ### Closed event-type vocabulary, version 1
 
-Version 1 covers only surfaces that exist today:
+Version 1 covers only surfaces that existed when this record was accepted. These are the types it
+accepted; the [2026-12-23 amendment](#2026-12-23-the-fit-surface-joins-version-1) lists the types
+added since, and together the two lists are the whole vocabulary:
 
 ```
 search.query
@@ -198,3 +200,31 @@ Deferred to their own decisions:
 - **Client-side event batching.** Every event in version 1 is written server side from
   `catalog-api`; a browser or client-originated batching path is a different trust boundary and
   needs its own record.
+
+## Amendments
+
+The accepted decision above stands. Each amendment below adds to it and is dated.
+
+### 2026-12-23: the fit surface joins version 1
+
+The accepted list above has 16 types on six surfaces. `taxonomy/events/v1/event-types.json` now
+declares 21 types on seven: a `fit` surface was added after wave 0 published, because
+`catalog-api` and `graph-explorer` had been recording fit outcomes under the `recommendation`
+terms. This is the additive change the naming rule allows within version 1 (a new surface), so
+no existing type, payload, or stored `event_type` changed. The re-vendoring order and the
+digest are in the
+[program's addendum](../programs/native-identity-and-events.md#post-wave-0-addition-the-fit-surface).
+
+```
+fit.shown
+fit.opened
+fit.saved
+fit.dismissed
+fit.hidden
+```
+
+`taxonomy/events/v1/event-types.json` is the one place the set is declared. This record lists
+it so a reader can see the decision, and `scripts/vocabulary-golden.test.mjs` fails when the
+types listed in this record (the version 1 list plus every amendment's list) differ from that
+file. A later type is added to the newest amendment's list, or to a new dated amendment, in the
+same change as the vocabulary.

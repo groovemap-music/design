@@ -19,6 +19,7 @@ import { readPromotionRecord } from "./vocabulary-digests.mjs";
 const run = promisify(execFile);
 const README = "taxonomy/events/README.md";
 const BASE = "taxonomy/events/v1";
+const ADR = "docs/adr/0010-first-party-events-consent-and-deletion.md";
 const THIS_FILE = "scripts/event-type-walkthrough.test.mjs";
 
 // The numbered steps of the README section, by their bold label: "1. **Vocabulary.** Add ..." -> "Vocabulary". A step
@@ -144,6 +145,9 @@ const STEPS = {
       return rows.join("\n");
     });
   },
+  "ADR record"(directory, addition) {
+    editText(directory, ADR, (text) => text.replace(/(\n### 20[^\n]*\n(?:(?!\n### )[\s\S])*?\n```\n(?:[a-z_]+\.[a-z_]+\n)+)```/, `$1${addition.type.id}\n\`\`\``));
+  },
 };
 
 function applies(step, addition) {
@@ -234,9 +238,9 @@ test("leaving out any one README step fails the gate", { concurrency: 4 }, async
         t.test(`${addition.type.id} without "${step.label}"`, async () => {
           const result = await walk(addition, step.label);
           assert.equal(result.passed, false, `${addition.type.id} passed the gate without the README step "${step.label}", so the step is not needed or not checked`);
-          // The README says which part of the gate catches a missing step: the golden tables for the golden table,
-          // `just events` for every other step.
-          assert.equal(result.failed, step.label === "Golden table" ? "the golden tables" : "just events", result.output);
+          // The README says which part of the gate catches a missing step: the golden tables for the golden table and
+          // the ADR record, `just events` for every other step.
+          assert.equal(result.failed, ["Golden table", "ADR record"].includes(step.label) ? "the golden tables" : "just events", result.output);
         }),
       );
     }
