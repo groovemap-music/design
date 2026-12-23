@@ -576,3 +576,25 @@ test("events: every event type names its reviewed payload, and every payload kee
     "$defs payloads",
   );
 });
+
+// ADR 0010 lists the event types it governs: the accepted version 1 list, then each dated amendment's additions, each in
+// a fenced block of ids. The vocabulary file declares the set; the record must not fall behind it again.
+const ADR_0010 = "docs/adr/0010-first-party-events-consent-and-deletion.md";
+
+function adrEventTypes(text) {
+  return [...text.matchAll(/^```\n((?:[a-z_]+\.[a-z_]+\n)+)```$/gm)].flatMap((block) => block[1].trim().split("\n"));
+}
+
+test("events: the types ADR 0010 lists are exactly the types the vocabulary declares", () => {
+  const listed = adrEventTypes(readFileSync(resolve(ROOT, ADR_0010), "utf8"));
+  const declared = load("taxonomy/events/v1/event-types.json").event_types.map((type) => type.id);
+  assert.equal(new Set(listed).size, listed.length, "ADR 0010 lists a type twice");
+  assert.deepEqual([...listed].sort(), [...declared].sort(), `${ADR_0010} and event-types.json disagree: add the type to the newest amendment's list, or remove it from the vocabulary only as a new vocabulary version`);
+});
+
+test("events: the ADR check fails on a missing or an invented type", () => {
+  const text = readFileSync(resolve(ROOT, ADR_0010), "utf8");
+  const declared = load("taxonomy/events/v1/event-types.json").event_types.map((type) => type.id);
+  assert.equal(adrEventTypes(text.replace("fit.hidden\n", "")).length, declared.length - 1);
+  assert.ok(adrEventTypes(text.replace("fit.hidden\n", "fit.hidden\nfit.invented\n")).includes("fit.invented"));
+});
