@@ -54,7 +54,7 @@ export {
   validateTelemetryDecision,
 } from "./validation-policy.mjs";
 
-const AUTOMATION_REVISION = "dbf22ed83d486e9484fc8c6385c7c3e5995700e4";
+const AUTOMATION_REVISION = "8e00573c94eac5e4f9a5cad6b989b51f6572fde5";
 const MIT_SHA256 = "9572d39cdc09c0b2cd792a14fef5dcc4ed1b955d9b1ea2a3d0c058221fa5f391";
 // Jura and its license as published in google/fonts ofl/jura at 6e4b84c976cadb3c49a40fd9a1c203e4f7fcf2da.
 const BRAND_FONT_SHA256 = {
@@ -590,7 +590,7 @@ function checkLicense() {
 
 function checkDependencies() {
   const mise = readFileSync(resolve(ROOT, ".mise.toml"), "utf8");
-  for (const marker of ['gitleaks = "8.30.1"', 'jsonschema = "16.8.0"', 'just = "1.57.0"', 'node = "24.20.0"', 'trufflehog = "3.97.1"']) {
+  for (const marker of ['gitleaks = "8.30.1"', 'jsonschema = "16.8.0"', 'just = "1.57.0"', 'node = "24.20.0"', 'trufflehog = "3.97.1"', 'uv = "0.13.7"']) {
     requireCondition(mise.includes(marker), `tool pin is missing: ${marker}`);
   }
   for (const path of ["package.json", "package-lock.json", "pyproject.toml", "uv.lock", "Cargo.toml", "Cargo.lock"]) {
