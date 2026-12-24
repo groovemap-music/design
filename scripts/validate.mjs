@@ -47,6 +47,7 @@ import {
   validateDependencyBoundary,
   validateSpikeEvidenceDocuments,
 } from "./dependency-boundary.mjs";
+import { validateControlBytes } from "./control-bytes.mjs";
 import { ROOT, sha256 } from "./tooling.mjs";
 import { VENDORED_VOCABULARIES, VOCABULARY_MANIFEST, collectVocabularyInputs, validateVocabularyDigests, vocabularyFiles } from "./vocabulary-digests.mjs";
 import { CHANGELOG, collectContractInputs, contractManifestPath, validateContractManifests } from "./contract-manifests.mjs";
@@ -695,6 +696,12 @@ function checkDependencies() {
   for (const line of describeSpikeEvidence(inventory)) console.log(line);
 }
 
+function checkControlBytes() {
+  const errors = validateControlBytes(ROOT);
+  requireCondition(errors.length === 0, `control bytes in tracked text files:\n- ${errors.join("\n- ")}`);
+  console.log("Verified that no tracked text file holds a NUL or other C0 control byte besides tab, LF and CR.");
+}
+
 function checkPublicSafety() {
   for (const path of trackedFiles()) {
     const content = readFileSync(path, "utf8");
@@ -728,6 +735,7 @@ function checkPolicy() {
   checkRequiredFiles();
   checkWorkflow();
   checkPublicSafety();
+  checkControlBytes();
   const decision = readFileSync(resolve(ROOT, "docs/adr/0006-opentelemetry-metrics.md"), "utf8");
   const decisionErrors = validateTelemetryDecision(decision);
   requireCondition(decisionErrors.length === 0, `telemetry decision contract:\n- ${decisionErrors.join("\n- ")}`);
@@ -794,6 +802,7 @@ function run(mode) {
     "--assets": checkAssets,
     "--catalog": checkCatalog,
     "--company-roles": checkCompanyRoles,
+    "--control-bytes": checkControlBytes,
     "--dependencies": checkDependencies,
     "--events": checkEvents,
     "--identifiers": checkIdentifiers,
