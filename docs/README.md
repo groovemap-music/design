@@ -57,6 +57,9 @@ maintained current state.
 
 ## Design spikes
 
+Spike code under `docs/spikes/` is archived evidence: it is not linted, tested or dependency-monitored, and `just audit` lists its manifests, lockfiles and Dockerfiles without auditing them. Each spike keeps the code and pinned environment its measurement ran with, so the
+report can be reproduced; none of it is part of what this repository ships.
+
 - [SecondHandSongs coverage and identity fit](spikes/gm-design-kbki-secondhandsongs-fit.md)
   records the measurement as blocked on access rights (NO-GO, nothing sampled), with the
   proposed thresholds, sample plan, entity mappings, and unblocking conditions.

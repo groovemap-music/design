@@ -40,6 +40,13 @@ import {
   validateTelemetryDecision,
   validateVocabularyConsumerEdges,
 } from "./validation-policy.mjs";
+import {
+  SPIKE_EVIDENCE_DOCUMENTS,
+  describeSpikeEvidence,
+  inventoryDependencyFiles,
+  validateDependencyBoundary,
+  validateSpikeEvidenceDocuments,
+} from "./dependency-boundary.mjs";
 import { ROOT, sha256 } from "./tooling.mjs";
 import { VENDORED_VOCABULARIES, VOCABULARY_MANIFEST, collectVocabularyInputs, validateVocabularyDigests, vocabularyFiles } from "./vocabulary-digests.mjs";
 import { CHANGELOG, collectContractInputs, contractManifestPath, validateContractManifests } from "./contract-manifests.mjs";
@@ -672,7 +679,20 @@ function checkDependencies() {
   for (const path of ["package.json", "package-lock.json", "pyproject.toml", "uv.lock", "Cargo.toml", "Cargo.lock"]) {
     requireCondition(!existsSync(resolve(ROOT, path)), `unexpected dependency manifest requires an audit policy: ${path}`);
   }
-  console.log("Verified the exact zero-dependency tool boundary.");
+  // The root claim covers the root only. Every other dependency file in the tracked tree must be
+  // archived spike evidence under docs/spikes/, and the docs must say that the gate skips it.
+  const inventory = inventoryDependencyFiles(
+    trackedFiles().map((path) => relative(ROOT, path).split(sep).join("/")),
+    (path) => readFileSync(resolve(ROOT, path), "utf8"),
+  );
+  const boundaryErrors = validateDependencyBoundary(inventory);
+  requireCondition(boundaryErrors.length === 0, `dependency boundary:\n- ${boundaryErrors.join("\n- ")}`);
+  const documentErrors = validateSpikeEvidenceDocuments(
+    Object.fromEntries(SPIKE_EVIDENCE_DOCUMENTS.map((path) => [path, readFileSync(resolve(ROOT, path), "utf8")])),
+  );
+  requireCondition(documentErrors.length === 0, `spike evidence documents:\n- ${documentErrors.join("\n- ")}`);
+  console.log("Verified that the repository root's tools have zero third-party dependencies: mise pins every tool, and no package manifest sits at the root.");
+  for (const line of describeSpikeEvidence(inventory)) console.log(line);
 }
 
 function checkPublicSafety() {
