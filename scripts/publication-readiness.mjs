@@ -6,39 +6,41 @@ import { resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 
 import { collectContractInputs, contractHandoff } from "./contract-manifests.mjs";
-import { ROOT as root } from "./tooling.mjs";
+import { GateError, ROOT as root, reportGateErrors } from "./tooling.mjs";
+
+reportGateErrors();
 import { EXPECTED_REPOSITORY_COUNT } from "./validation-policy.mjs";
 import { collectVocabularyInputs, validateVocabularyDigests } from "./vocabulary-digests.mjs";
 
 function git(...arguments_) {
   const result = spawnSync("git", arguments_, { cwd: root, encoding: "utf8" });
   if (result.error) throw result.error;
-  if (result.status !== 0) throw new Error(`git ${arguments_.join(" ")} failed: ${result.stderr.trim()}`);
+  if (result.status !== 0) throw new GateError(`git ${arguments_.join(" ")} failed: ${result.stderr.trim()}`);
   return result.stdout.trim();
 }
 
 const status = git("status", "--porcelain", "--untracked-files=all");
-if (status !== "") throw new Error("publication readiness requires a clean reviewed commit");
+if (status !== "") throw new GateError("publication readiness requires a clean reviewed commit");
 
 const catalogBytes = readFileSync(resolve(root, "catalog/repositories.json"));
 const catalog = JSON.parse(catalogBytes.toString("utf8"));
 if (catalog.schema_version !== 1 || catalog.repositories.length !== EXPECTED_REPOSITORY_COUNT) {
-  throw new Error("catalog identity changed after validation");
+  throw new GateError("catalog identity changed after validation");
 }
 const catalogSourceRepositories = ["discogs-ingestion", "musicbrainz-ingestion"];
 const catalogRepositoryNames = new Set(catalog.repositories.map((repository) => repository.name));
 if (!catalogSourceRepositories.every((repository) => catalogRepositoryNames.has(repository)) || catalogRepositoryNames.has("catalog-ingestion")) {
-  throw new Error("source-owned catalog ingestion identity changed after validation");
+  throw new GateError("source-owned catalog ingestion identity changed after validation");
 }
 
 const taxonomyBytes = readFileSync(resolve(root, "taxonomy/media/v1/media-taxonomy.json"));
 const taxonomy = JSON.parse(taxonomyBytes.toString("utf8"));
-if (taxonomy.taxonomy_version !== "1") throw new Error("media taxonomy identity changed after validation");
+if (taxonomy.taxonomy_version !== "1") throw new GateError("media taxonomy identity changed after validation");
 
 const identityBytes = readFileSync(resolve(root, "taxonomy/identity/v1/identity-vocabulary.json"));
 const identity = JSON.parse(identityBytes.toString("utf8"));
 if (identity.vocabulary_version !== "1" || identity.native_id_format !== "uuid_v7") {
-  throw new Error("identity vocabulary identity changed after validation");
+  throw new GateError("identity vocabulary identity changed after validation");
 }
 
 const eventBytes = readFileSync(resolve(root, "taxonomy/events/v1/event-types.json"));
@@ -47,19 +49,19 @@ const eventTypes = JSON.parse(eventBytes.toString("utf8"));
 // reviewed digest of its bytes rather than a count of its types.
 const eventDigestErrors = validateVocabularyDigests(collectVocabularyInputs(root), ["events"]);
 if (eventTypes.vocabulary_version !== "1" || eventDigestErrors.length !== 0) {
-  throw new Error(`event-type vocabulary identity changed after validation${eventDigestErrors.map((error) => `\n- ${error}`).join("")}`);
+  throw new GateError(`event-type vocabulary identity changed after validation${eventDigestErrors.map((error) => `\n- ${error}`).join("")}`);
 }
 
 const identifierBytes = readFileSync(resolve(root, "taxonomy/identifiers/v1/identifier-types.json"));
 const identifierTypes = JSON.parse(identifierBytes.toString("utf8"));
 if (identifierTypes.vocabulary_version !== "1" || identifierTypes.identifier_types.length !== 7) {
-  throw new Error("identifier vocabulary identity changed after validation");
+  throw new GateError("identifier vocabulary identity changed after validation");
 }
 
 const companyRoleBytes = readFileSync(resolve(root, "taxonomy/company-roles/v1/company-roles.json"));
 const companyRoles = JSON.parse(companyRoleBytes.toString("utf8"));
 if (companyRoles.vocabulary_version !== "1" || companyRoles.role_categories.length !== 9) {
-  throw new Error("company-role vocabulary identity changed after validation");
+  throw new GateError("company-role vocabulary identity changed after validation");
 }
 
 // One contract digest per vendored vocabulary, covering the vocabulary, its schemas, and every fixture. This throws

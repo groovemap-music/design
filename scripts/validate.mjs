@@ -48,7 +48,7 @@ import {
   validateSpikeEvidenceDocuments,
 } from "./dependency-boundary.mjs";
 import { validateControlBytes } from "./control-bytes.mjs";
-import { ROOT, sha256 } from "./tooling.mjs";
+import { GateError, ROOT, runGate, sha256 } from "./tooling.mjs";
 import { VENDORED_VOCABULARIES, VOCABULARY_MANIFEST, collectVocabularyInputs, validateVocabularyDigests, vocabularyFiles } from "./vocabulary-digests.mjs";
 import { CHANGELOG, collectContractInputs, contractManifestPath, validateContractManifests } from "./contract-manifests.mjs";
 export {
@@ -272,26 +272,43 @@ export function trackedFiles(root = ROOT) {
 }
 
 function requireCondition(condition, message) {
-  if (!condition) throw new Error(message);
+  if (!condition) throw new GateError(message);
 }
 
 function checkRequiredFiles() {
-  for (const path of REQUIRED_FILES) requireCondition(existsSync(resolve(ROOT, path)), `required file is missing: ${path}`);
+  const missing = REQUIRED_FILES.filter((path) => !existsSync(resolve(ROOT, path)));
+  requireCondition(missing.length === 0, `${missing.length} required file(s) missing:\n${missing.map((path) => `required file is missing: ${path}`).join("\n")}`);
 }
 
-function checkLinks() {
-  for (const path of trackedFiles().filter((item) => extname(item) === ".md")) {
-    for (const rawLink of extractLinks(readFileSync(path, "utf8"))) {
+// Every problem with a tracked Markdown file's local links, as `file:line: problem`, in tracked-file order.
+export function linkProblems(root = ROOT) {
+  const problems = [];
+  for (const path of trackedFiles(root).filter((item) => extname(item) === ".md")) {
+    const markdown = readFileSync(path, "utf8");
+    let from = 0;
+    for (const rawLink of extractLinks(markdown)) {
+      const at = markdown.indexOf(`(${rawLink}`, from);
+      if (at !== -1) from = at + 1;
+      const where = `${relative(root, path)}:${markdown.slice(0, Math.max(at, 0)).split("\n").length}`;
       const link = rawLink.replace(/^<|>$/g, "");
       if (/^(?:https?:|mailto:)/.test(link) || link.startsWith("#")) continue;
       const targetPart = decodeURIComponent(link.split("#", 1)[0]);
       if (!targetPart) continue;
       const target = resolve(dirname(path), targetPart);
-      requireCondition(target === ROOT || target.startsWith(`${ROOT}${sep}`), `${relative(ROOT, path)}: link escapes the repository: ${link}`);
+      if (target !== root && !target.startsWith(`${root}${sep}`)) {
+        problems.push(`${where}: link escapes the repository: ${link}`);
+        continue;
+      }
       const exists = existsSync(target) && (statSync(target).isFile() || existsSync(resolve(target, "README.md")));
-      requireCondition(exists, `${relative(ROOT, path)}: broken local link: ${link}`);
+      if (!exists) problems.push(`${where}: broken local link: ${link}`);
     }
   }
+  return problems;
+}
+
+function checkLinks() {
+  const problems = linkProblems();
+  requireCondition(problems.length === 0, `${problems.length} Markdown link problem(s):\n${problems.join("\n")}`);
   console.log("Verified local Markdown links.");
 }
 
@@ -817,4 +834,4 @@ function run(mode) {
   checks[mode]();
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) run(process.argv[2] ?? "--policy");
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) runGate(() => run(process.argv[2] ?? "--policy"));

@@ -23,7 +23,7 @@ import { resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-import { ROOT, sha256 } from "./tooling.mjs";
+import { GateError, ROOT, runGate, sha256 } from "./tooling.mjs";
 
 export const CONSUMERS_PATH = "brand/consumers.json";
 export const GUIDE_PATH = "brand/README.md";
@@ -67,7 +67,7 @@ export function parseAssetManifest(text) {
   const assets = {};
   for (const entry of text.trim().split("\n")) {
     const match = entry.match(/^([a-f0-9]{64}) {2}brand\/assets\/([a-z0-9.-]+)$/);
-    if (!match) throw new Error(`invalid brand checksum entry: ${entry}`);
+    if (!match) throw new GateError(`invalid brand checksum entry: ${entry}`);
     assets[match[2]] = match[1];
   }
   return assets;
@@ -78,20 +78,20 @@ export function parseAssetManifest(text) {
 // source path) and "source" (Graph Explorer, Operations Console: producer_commit plus an asset-name map).
 export function pinFromRecord(format, record) {
   if (format === "provenance") {
-    if (record.canonicalRepository !== "https://github.com/groovemap-music/design") throw new Error("provenance record does not name the Design repository");
+    if (record.canonicalRepository !== "https://github.com/groovemap-music/design") throw new GateError("provenance record does not name the Design repository");
     const assets = {};
     for (const asset of record.assets ?? []) {
       const match = String(asset.source).match(/^brand\/assets\/([a-z0-9.-]+)$/);
-      if (!match) throw new Error(`provenance record names a non-Design asset source: ${asset.source}`);
+      if (!match) throw new GateError(`provenance record names a non-Design asset source: ${asset.source}`);
       assets[match[1]] = asset.sha256;
     }
     return { designCommit: record.canonicalRevision, assets: assetList(assets) };
   }
   if (format === "source") {
-    if (record.producer_repository !== "https://github.com/groovemap-music/design") throw new Error("source record does not name the Design repository");
+    if (record.producer_repository !== "https://github.com/groovemap-music/design") throw new GateError("source record does not name the Design repository");
     return { designCommit: record.producer_commit, assets: assetList(record.assets ?? {}) };
   }
-  throw new Error(`unknown consumer record format: ${format}`);
+  throw new GateError(`unknown consumer record format: ${format}`);
 }
 
 // The record lists each vendored asset as { name, sha256 }, sorted by name. (A map keyed by "tokens.css" would put a
@@ -278,7 +278,7 @@ export function extractGeneratedSection(guide) {
 
 export function replaceGeneratedSection(guide, section) {
   const existing = extractGeneratedSection(guide);
-  if (!existing) throw new Error(`${GUIDE_PATH} must contain exactly one generated consumer-pin section between its markers`);
+  if (!existing) throw new GateError(`${GUIDE_PATH} must contain exactly one generated consumer-pin section between its markers`);
   return `${guide.slice(0, existing.begin)}${section}${guide.slice(existing.end)}`;
 }
 
@@ -303,7 +303,7 @@ export function validateGuide(guide, record, current) {
 export function loadCurrent(root = ROOT) {
   const assets = parseAssetManifest(readFileSync(resolve(root, ASSET_MANIFEST_PATH), "utf8"));
   const css = readFileSync(resolve(root, "brand/assets", TOKENS_CSS));
-  if (sha256(css) !== assets[TOKENS_CSS]) throw new Error("brand/assets/tokens.css differs from brand/assets.sha256");
+  if (sha256(css) !== assets[TOKENS_CSS]) throw new GateError("brand/assets/tokens.css differs from brand/assets.sha256");
   return { assets, tokenNames: parseTokenNames(css.toString("utf8")) };
 }
 
@@ -317,8 +317,8 @@ export function checkConsumerPins(root = ROOT) {
 
 function git(cwd, args) {
   const result = spawnSync("git", args, { cwd, encoding: "buffer", maxBuffer: 64 * 1024 * 1024 });
-  if (result.error) throw new Error(`git ${args.join(" ")}: ${result.error.message}`);
-  if (result.status !== 0) throw new Error(`git ${args.join(" ")} in ${cwd}: ${result.stderr.toString().trim()}`);
+  if (result.error) throw new GateError(`git ${args.join(" ")}: ${result.error.message}`);
+  if (result.status !== 0) throw new GateError(`git ${args.join(" ")} in ${cwd}: ${result.stderr.toString().trim()}`);
   return result.stdout;
 }
 
@@ -334,7 +334,7 @@ export function buildTokenSets(root, consumers, previous = []) {
     });
   const pinned = new Set(consumers.map((consumer) => sha256(git(root, ["show", `${consumer.designCommit}:brand/assets/${TOKENS_CSS}`]))));
   const first = history.findIndex((entry) => pinned.has(entry.sha256));
-  if (first === -1) throw new Error("no consumer pins a tokens.css from this repository's history");
+  if (first === -1) throw new GateError("no consumer pins a tokens.css from this repository's history");
   return history.slice(first).map((entry, offset) => {
     const before = new Set(history[first + offset - 1]?.names ?? []);
     const after = new Set(entry.names);
@@ -357,11 +357,11 @@ export function refreshConsumers(root, record, checkouts, ref) {
     const revision = git(checkout, ["rev-parse", `${ref}^{commit}`]).toString().trim();
     const source = JSON.parse(git(checkout, ["show", `${revision}:${consumer.record}`]).toString("utf8"));
     const { designCommit, assets } = pinFromRecord(consumer.format, source);
-    if (!COMMIT.test(designCommit ?? "")) throw new Error(`${consumer.name}: ${consumer.record} does not pin a full Design commit`);
+    if (!COMMIT.test(designCommit ?? "")) throw new GateError(`${consumer.name}: ${consumer.record} does not pin a full Design commit`);
     for (const { name, sha256: digest } of assets) {
       const produced = sha256(git(root, ["show", `${designCommit}:brand/assets/${name}`]));
       if (produced !== digest) {
-        throw new Error(`${consumer.name}: ${consumer.record} records ${name} as ${digest}, but Design ${short(designCommit)} produced ${produced}`);
+        throw new GateError(`${consumer.name}: ${consumer.record} records ${name} as ${digest}, but Design ${short(designCommit)} produced ${produced}`);
       }
     }
     return { ...consumer, revision, designCommit, assets };
@@ -372,7 +372,7 @@ function option(args, name, fallback) {
   const index = args.indexOf(name);
   if (index === -1) return fallback;
   const value = args[index + 1];
-  if (!value || value.startsWith("--")) throw new Error(`${name} needs a value`);
+  if (!value || value.startsWith("--")) throw new GateError(`${name} needs a value`);
   return value;
 }
 
@@ -393,7 +393,7 @@ function run(args) {
     const consumers = checkouts ? refreshConsumers(ROOT, previous, resolve(checkouts), ref) : previous.consumers;
     const record = { observed, consumers, tokenSets: buildTokenSets(ROOT, consumers, previous.tokenSets) };
     const errors = validateConsumerRecord(record, loadCurrent());
-    if (errors.length > 0) throw new Error(`refreshed consumer record is invalid:\n- ${errors.join("\n- ")}`);
+    if (errors.length > 0) throw new GateError(`refreshed consumer record is invalid:\n- ${errors.join("\n- ")}`);
     writeFileSync(path, `${JSON.stringify(record, null, 2)}\n`);
     writeGuide(ROOT, record);
     console.log(
@@ -409,8 +409,8 @@ function run(args) {
     return;
   }
   const { record, errors } = checkConsumerPins();
-  if (errors.length > 0) throw new Error(`brand consumer pins:\n- ${errors.join("\n- ")}`);
+  if (errors.length > 0) throw new GateError(`brand consumer pins:\n- ${errors.join("\n- ")}`);
   console.log(`Verified the brand guide's pins for ${record.consumers.length} consumers across ${record.tokenSets.length} token sets.`);
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) run(process.argv.slice(2));
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) runGate(() => run(process.argv.slice(2)));

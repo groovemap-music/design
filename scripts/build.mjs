@@ -3,13 +3,15 @@
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, join, relative } from "node:path";
 
-import { ROOT as root, sha256 } from "./tooling.mjs";
+import { GateError, ROOT as root, reportGateErrors, sha256 } from "./tooling.mjs";
+
+reportGateErrors();
 const outputRoot = join(root, "dist", "design");
 const check = process.argv.includes("--check");
 const checksumEntries = (await readFile(join(root, "brand", "assets.sha256"), "utf8")).trim().split("\n");
 const sources = checksumEntries.map((entry) => {
   const [, expected, sourcePath] = entry.match(/^([a-f0-9]{64})  (brand\/assets\/[a-z0-9.-]+)$/) ?? [];
-  if (!sourcePath) throw new Error(`Invalid asset checksum entry: ${entry}`);
+  if (!sourcePath) throw new GateError(`Invalid asset checksum entry: ${entry}`);
   return { sourcePath, packagePath: `brand/${basename(sourcePath)}`, expected };
 });
 for (const sourcePath of ["LICENSE", "NOTICE", "TRADEMARKS.md"]) {
@@ -21,7 +23,7 @@ const manifestFiles = [];
 for (const { sourcePath, packagePath, expected } of sources) {
   const content = await readFile(join(root, sourcePath));
   const actual = sha256(content);
-  if (expected !== null && actual !== expected) throw new Error(`Asset checksum differs: ${sourcePath}`);
+  if (expected !== null && actual !== expected) throw new GateError(`Asset checksum differs: ${sourcePath}`);
   expectedFiles.set(packagePath, content);
   manifestFiles.push({ path: packagePath, sha256: actual, bytes: content.byteLength });
 }
@@ -42,11 +44,11 @@ if (check) {
   const existingPaths = await listFiles(outputRoot).catch(() => []);
   const expectedPaths = [...expectedFiles.keys()].sort();
   if (JSON.stringify(existingPaths) !== JSON.stringify(expectedPaths)) {
-    throw new Error("Built design package contains missing or unexpected files. Run 'just build'.");
+    throw new GateError("Built design package contains missing or unexpected files. Run 'just build'.");
   }
   for (const [path, expected] of expectedFiles) {
     const actual = await readFile(join(outputRoot, path));
-    if (!actual.equals(expected)) throw new Error(`Built design package differs: ${path}`);
+    if (!actual.equals(expected)) throw new GateError(`Built design package differs: ${path}`);
   }
   console.log(`Verified a deterministic package containing ${manifestFiles.length} licensed files.`);
 } else {

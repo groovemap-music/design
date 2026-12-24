@@ -11,6 +11,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { GateError, runGate } from "./tooling.mjs";
+
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const LOOKUP = "taxonomy/mb-tag-genre/v1/mb-tag-genre.json";
 // Each block file with the path from it to taxonomy/mb-tag-genre/, so the links in the block resolve.
@@ -81,7 +83,7 @@ function main() {
     for (const [file, base] of Object.entries(BLOCK_FILES)) {
       const path = resolve(ROOT, file);
       const text = readFileSync(path, "utf8");
-      if (!text.includes(START)) throw new Error(`${file}: add the ${START} and ${END} markers where the block belongs`);
+      if (!text.includes(START)) throw new GateError(`${file}: add the ${START} and ${END} markers where the block belongs`);
       writeFileSync(path, replaceBlock(text, statusBlock(lookup, base)));
     }
     return;
@@ -94,4 +96,4 @@ function main() {
   console.log("Verified the mb-tag-genre status prose against the lookup JSON.");
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) runGate(main);
