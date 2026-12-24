@@ -3,12 +3,14 @@
 import { access, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { ROOT as root, sha256 } from "./tooling.mjs";
+import { GateError, ROOT as root, reportGateErrors, sha256 } from "./tooling.mjs";
+
+reportGateErrors();
 const required = ["README.md", "NOTICE", "TRADEMARKS.md", "CONTRIBUTING.md"];
 const expectedLicenseHash = "9572d39cdc09c0b2cd792a14fef5dcc4ed1b955d9b1ea2a3d0c058221fa5f391";
 
 const fail = (message) => {
-  throw new Error(message);
+  throw new GateError(message);
 };
 
 const contents = Object.fromEntries(await Promise.all(required.map(async (path) => [

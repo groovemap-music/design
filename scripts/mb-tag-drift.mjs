@@ -12,6 +12,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { byCodepoint, pathInTree, treeIndex, validateTagVocabulary } from "./mb-tag-genre.mjs";
+import { GateError } from "./tooling.mjs";
 
 export const REPORT_VERSION = "1";
 export const EXIT_BROKEN_PATHS = 1;
@@ -183,7 +184,7 @@ function readJson(path) {
   try {
     return JSON.parse(readFileSync(path, "utf8"));
   } catch (error) {
-    throw new Error(`cannot read ${path}: ${error.message}`);
+    throw new GateError(`cannot read ${path}: ${error.message}`);
   }
 }
 
@@ -198,12 +199,12 @@ export function main(argv) {
     const vocabulary = found.newVocab ? readJson(found.newVocab) : null;
     const tree = found.newTree ? readJson(found.newTree) : null;
     const oldTree = found.oldTree ? readJson(found.oldTree) : null;
-    if (!Array.isArray(lookup.rows) || !lookup.source?.musicbrainz || !lookup.source?.tree) throw new Error(`${found.lookup} is not an mb-tag-genre lookup`);
+    if (!Array.isArray(lookup.rows) || !lookup.source?.musicbrainz || !lookup.source?.tree) throw new GateError(`${found.lookup} is not an mb-tag-genre lookup`);
     if (vocabulary) {
       const errors = validateTagVocabulary(vocabulary);
-      if (errors.length > 0) throw new Error(`${found.newVocab} is not a valid vocabulary:\n- ${errors.join("\n- ")}`);
+      if (errors.length > 0) throw new GateError(`${found.newVocab} is not a valid vocabulary:\n- ${errors.join("\n- ")}`);
     }
-    if (tree && !Array.isArray(tree.genres)) throw new Error(`${found.newTree} is not a Discogs genre tree`);
+    if (tree && !Array.isArray(tree.genres)) throw new GateError(`${found.newTree} is not a Discogs genre tree`);
     const report = driftReport(lookup, { vocabulary, tree, oldTree });
     const text = `${JSON.stringify(report, null, 2)}\n`;
     if (found.out) writeFileSync(found.out, text);
@@ -212,7 +213,8 @@ export function main(argv) {
     console.error(summarize(report));
     return report.broken > 0 ? EXIT_BROKEN_PATHS : 0;
   } catch (error) {
-    console.error(error.message);
+    if (!(error instanceof GateError)) throw error;
+    console.error(`error: ${error.message}`);
     return EXIT_USAGE;
   }
 }

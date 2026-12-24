@@ -36,6 +36,7 @@ lint:
     {{tool}} node --check scripts/dependency-boundary.mjs
     {{tool}} node --check scripts/dependency-boundary.test.mjs
     {{tool}} node --check scripts/event-type-walkthrough.test.mjs
+    {{tool}} node --check scripts/gate-errors.test.mjs
     {{tool}} node --check scripts/genre-tree.mjs
     {{tool}} node --check scripts/genre-tree.test.mjs
     {{tool}} node --check scripts/lookup-status.mjs

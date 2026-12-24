@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { GateError, runGate } from "./tooling.mjs";
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 const SHARED_RECIPES = new Set([
@@ -113,8 +115,8 @@ function run() {
   const justfile = readFileSync(resolve(root, "Justfile"), "utf8");
   const documentation = readFileSync(resolve(root, "README.md"), "utf8");
   const errors = validateRecipeContract(justfile, documentation);
-  if (errors.length > 0) throw new Error(`recipe provider contract:\n- ${errors.join("\n- ")}`);
+  if (errors.length > 0) throw new GateError(`recipe provider contract:\n- ${errors.join("\n- ")}`);
   console.log(`Verified ${SHARED_RECIPES.size} shared recipes and ${DOMAIN_RECIPES.size} documented design capabilities.`);
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) run();
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) runGate(run);
