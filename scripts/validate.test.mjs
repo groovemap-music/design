@@ -18,6 +18,7 @@ import {
   validateAutomationPin,
   validateCanonicalCatalog,
   validateCatalogContract,
+  validateDesignCatalogEntry,
   validateFixtureSet,
   validateOrganizationVerification,
   validatePortfolioEffectiveness,
@@ -27,6 +28,9 @@ import {
   validateSharedDeliveryRollout,
   validateTargetedDefectAudit,
   validateTelemetryDecision,
+  validateVocabularyConsumerEdges,
+  trackedFileLanguage,
+  readmeVocabularyConsumers,
 } from "./validation-policy.mjs";
 import { trackedFiles, validateCatalogContract as validateCatalogContractEntry } from "./validate.mjs";
 
@@ -202,6 +206,114 @@ test("canonical catalog rejects stale publication state and cross-source produce
     kind: "coordinates-after",
   });
   assert.match(validateCanonicalCatalog(coordinatedSources).join("\n"), /musicbrainz-ingestion must remain independent/);
+});
+
+const vocabularyReadmes = Object.fromEntries(
+  VENDORED_VOCABULARIES.map((family) => [family.name, { source: family.readme, markdown: readFileSync(resolve(root, family.readme), "utf8") }]),
+);
+const changelog = readFileSync(resolve(root, "CHANGELOG.md"), "utf8");
+const trackedPaths = trackedFiles().map((path) => path.slice(root.length + 1).split("\\").join("/"));
+const repositoryIn = (document, name) => document.repositories.find((repository) => repository.name === name);
+const withoutVocabularyEdges = (document) => {
+  const copy = structuredClone(document);
+  for (const repository of copy.repositories) {
+    repository.relationships = repository.relationships.filter(
+      (relationship) => !["vendors-vocabulary-from", "provides-vocabulary-to"].includes(relationship.kind),
+    );
+  }
+  return copy;
+};
+
+test("every repository a vocabulary README names as vendoring it has a catalog edge to design", () => {
+  assert.deepEqual(validateVocabularyConsumerEdges(catalog, vocabularyReadmes, changelog), []);
+  assert.deepEqual(readmeVocabularyConsumers(vocabularyReadmes.media.markdown, "media").consumers, ["discogs-ingestion", "musicbrainz-ingestion", "python-libraries"]);
+  assert.deepEqual(readmeVocabularyConsumers(vocabularyReadmes["company-roles"].markdown, "company-roles").consumers, ["discogs-ingestion", "python-libraries"]);
+  assert.deepEqual(readmeVocabularyConsumers(vocabularyReadmes.events.markdown, "events").consumers, ["python-libraries"]);
+  for (const consumer of ["discogs-ingestion", "musicbrainz-ingestion", "python-libraries"]) {
+    assert.ok(repositoryIn(catalog, consumer).relationships.some((edge) => edge.repository === "design" && edge.kind === "vendors-vocabulary-from"));
+  }
+});
+
+test("vocabulary edge check fails on the catalog as it stood before the edges", () => {
+  const errors = validateVocabularyConsumerEdges(withoutVocabularyEdges(catalog), vocabularyReadmes, changelog).join("\n");
+  for (const consumer of ["discogs-ingestion", "musicbrainz-ingestion", "python-libraries"]) {
+    assert.match(errors, new RegExp(`${consumer} vendors the .* but has no vendors-vocabulary-from design relationship`));
+    assert.match(errors, new RegExp(`design has no provides-vocabulary-to ${consumer} relationship`));
+  }
+});
+
+test("vocabulary edge check follows the READMEs: a new consumer needs an edge and a stale edge fails", () => {
+  const added = structuredClone(vocabularyReadmes);
+  added.identity.markdown = added.identity.markdown
+    .replace("into `python-libraries`, whose", "into `python-libraries` and `catalog-api`, whose")
+    .replace("The source record in `python-libraries`", "The source records in `python-libraries` and `catalog-api`");
+  const addedErrors = validateVocabularyConsumerEdges(catalog, added).join("\n");
+  assert.match(addedErrors, /catalog-api vendors the identity vocabulary but has no vendors-vocabulary-from design relationship/);
+
+  const stale = structuredClone(catalog);
+  repositoryIn(stale, "analytics-engine").relationships.push({ repository: "design", kind: "vendors-vocabulary-from" });
+  assert.match(
+    validateVocabularyConsumerEdges(stale, vocabularyReadmes).join("\n"),
+    /analytics-engine has a vendors-vocabulary-from design relationship that no Design vocabulary README backs/,
+  );
+
+  const unknown = structuredClone(vocabularyReadmes);
+  unknown.media.markdown = unknown.media.markdown.replaceAll("`python-libraries`", "`python-library`");
+  assert.match(validateVocabularyConsumerEdges(catalog, unknown).join("\n"), /names python-library as vendoring it, but the catalog has no such repository/);
+});
+
+test("a vocabulary README's vendoring rule, promotion record, and the CHANGELOG index must agree", () => {
+  const disagreeing = structuredClone(vocabularyReadmes);
+  disagreeing["company-roles"].markdown = disagreeing["company-roles"].markdown.replace(
+    "The source records in `discogs-ingestion` and `python-libraries`",
+    "The source records in `discogs-ingestion`, `musicbrainz-ingestion`, and `python-libraries`",
+  );
+  assert.match(
+    validateVocabularyConsumerEdges(catalog, disagreeing).join("\n"),
+    /company-roles\/README.md: the vendoring rule names discogs-ingestion, python-libraries but the promotion record names discogs-ingestion, musicbrainz-ingestion, python-libraries/,
+  );
+  const reworded = structuredClone(vocabularyReadmes);
+  reworded.media.markdown = reworded.media.markdown.replace("vendored verbatim, byte for byte, into", "copied into");
+  assert.match(validateVocabularyConsumerEdges(catalog, reworded).join("\n"), /media\/README.md: the vendoring rule names no vendoring repository the check can read/);
+  const staleIndex = changelog.replace("| `identity` | [`taxonomy/identity/v1/contract.sha256`](taxonomy/identity/v1/contract.sha256) | `python-libraries` |",
+    "| `identity` | [`taxonomy/identity/v1/contract.sha256`](taxonomy/identity/v1/contract.sha256) | `catalog-api`, `python-libraries` |");
+  assert.notEqual(staleIndex, changelog);
+  assert.match(validateVocabularyConsumerEdges(catalog, vocabularyReadmes, staleIndex).join("\n"), /the identity contract index names catalog-api, python-libraries/);
+});
+
+test("design's catalog entry matches the repository's tracked file types and taxonomy families", () => {
+  assert.deepEqual(validateDesignCatalogEntry(catalog, trackedPaths), []);
+  const before = structuredClone(catalog);
+  Object.assign(repositoryIn(before, "design"), {
+    languages: ["CSS", "JavaScript", "JSON", "SVG"],
+    release_units: ["brand asset package", "canonical media taxonomy", "public architecture documentation"],
+  });
+  const errors = validateDesignCatalogEntry(before, trackedPaths).join("\n");
+  assert.match(errors, /design's catalog languages omit Python, which .*\.py is written in/);
+  assert.match(errors, /design's catalog languages omit HTML, which .*\.html is written in/);
+  assert.match(errors, /design's catalog languages omit Shell/);
+  for (const unit of ["canonical identity vocabulary", "canonical event vocabulary", "canonical identifier vocabulary", "canonical company-role vocabulary", "MusicBrainz tag-to-genre lookup"]) {
+    assert.ok(errors.includes(`design's catalog release units omit "${unit}"`), unit);
+  }
+
+  const extra = structuredClone(catalog);
+  repositoryIn(extra, "design").languages = [...repositoryIn(extra, "design").languages, "Rust"].sort((left, right) => left.localeCompare(right));
+  assert.match(validateDesignCatalogEntry(extra, trackedPaths).join("\n"), /design's catalog languages list Rust, but no tracked file is written in it/);
+  assert.match(validateDesignCatalogEntry(catalog, [...trackedPaths, "scripts/new.rs"]).join("\n"), /scripts\/new\.rs: no catalog language is decided for this file type/);
+  assert.match(validateDesignCatalogEntry(catalog, [...trackedPaths, "taxonomy/genres/README.md"]).join("\n"), /taxonomy\/genres\/ has no design release unit/);
+});
+
+test("tracked file languages follow the extension, the rendered type of a template, and known names", () => {
+  assert.equal(trackedFileLanguage("brand/templates/banner.svg.tmpl"), "SVG");
+  assert.equal(trackedFileLanguage("scripts/validate.mjs"), "JavaScript");
+  assert.equal(trackedFileLanguage("docs/spikes/gm-design-chw.1/Dockerfile"), "Dockerfile");
+  assert.equal(trackedFileLanguage("Justfile"), "Just");
+  assert.equal(trackedFileLanguage(".mise.toml"), "TOML");
+  assert.equal(trackedFileLanguage("brand/assets/site.webmanifest"), "JSON");
+  assert.equal(trackedFileLanguage(".gitignore"), null);
+  assert.equal(trackedFileLanguage("brand/assets/mark.png"), null);
+  assert.equal(trackedFileLanguage("mise.lock"), null);
+  assert.equal(trackedFileLanguage("tool.rs"), undefined);
 });
 
 test("organization verification pins the final repository and diagram evidence", () => {

@@ -19,6 +19,7 @@ import {
   validateCanonicalCatalog,
   validateCatalogContract,
   validateCompanyFixtureSet,
+  validateDesignCatalogEntry,
   validateCompanyRoleVocabulary,
   validateEventEnvelopeContract,
   validateEventFixtureSet,
@@ -35,6 +36,7 @@ import {
   validateSharedDeliveryRollout,
   validateTargetedDefectAudit,
   validateTelemetryDecision,
+  validateVocabularyConsumerEdges,
 } from "./validation-policy.mjs";
 import { ROOT, sha256 } from "./tooling.mjs";
 import { VENDORED_VOCABULARIES, VOCABULARY_MANIFEST, collectVocabularyInputs, validateVocabularyDigests, vocabularyFiles } from "./vocabulary-digests.mjs";
@@ -297,6 +299,12 @@ function checkCatalog() {
     validateRepositoryCountClaims(readFileSync(resolve(ROOT, document), "utf8"), catalog, document),
   );
   requireCondition(countErrors.length === 0, `stated repository counts differ from the catalog:\n- ${countErrors.join("\n- ")}`);
+  const readmes = Object.fromEntries(VENDORED_VOCABULARIES.map((family) => [family.name, { source: family.readme, markdown: readFileSync(resolve(ROOT, family.readme), "utf8") }]));
+  const edgeErrors = validateVocabularyConsumerEdges(catalog, readmes, readFileSync(resolve(ROOT, CHANGELOG), "utf8"));
+  requireCondition(edgeErrors.length === 0, `vocabulary consumers and catalog edges differ:\n- ${edgeErrors.join("\n- ")}`);
+  const trackedPaths = trackedFiles().map((path) => relative(ROOT, path).split(sep).join("/"));
+  const designErrors = validateDesignCatalogEntry(catalog, trackedPaths);
+  requireCondition(designErrors.length === 0, `design's catalog entry differs from this repository:\n- ${designErrors.join("\n- ")}`);
   for (const arguments_ of [["metaschema", schemaPath], ["validate", schemaPath, ...instances, "--format-assertion"]]) {
     const result = spawnSync("jsonschema", arguments_, { cwd: ROOT, encoding: "utf8" });
     requireCondition(!result.error, `unable to execute the pinned JSON Schema validator: ${result.error?.message}`);
@@ -304,6 +312,8 @@ function checkCatalog() {
   }
   console.log(`Verified the 2020-12 public catalog schema against ${instances.length} catalog document(s).`);
   console.log(`Verified the repository counts stated in ${REPOSITORY_COUNT_DOCUMENTS.join(", ")} against the catalog.`);
+  console.log(`Verified a vendors-vocabulary-from edge for every consumer the ${VENDORED_VOCABULARIES.length} vocabulary READMEs and ${CHANGELOG} name.`);
+  console.log(`Verified design's catalog languages against ${trackedPaths.length} tracked files and its release units against taxonomy/.`);
 }
 
 // A vendored vocabulary's bytes must match its reviewed digest in taxonomy/vocabularies.sha256, and its README's

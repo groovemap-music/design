@@ -115,15 +115,34 @@
     {
       "name": "design",
       "url": "https://github.com/groovemap-music/design",
-      "description": "GrooveMap brand sources, public architecture decisions, repository catalog, and canonical media taxonomy.",
-      "responsibilities": ["Maintain canonical brand sources and generated assets", "Publish public architecture decisions and repository metadata", "Own the provider-neutral media taxonomy and conformance fixtures"],
-      "relationships": [{ "repository": ".github", "kind": "provides-public-design-guidance-to" }],
+      "description": "GrooveMap brand sources, public architecture decisions, repository catalog, the canonical media, identity, event, identifier, and company-role vocabularies, and the MusicBrainz tag-to-genre lookup.",
+      "responsibilities": [
+        "Maintain canonical brand sources and generated assets",
+        "Publish public architecture decisions and repository metadata",
+        "Own the provider-neutral media, identity, event, identifier, and company-role vocabularies with their schemas and conformance fixtures",
+        "Maintain the reviewed MusicBrainz tag-to-genre lookup and its review tooling"
+      ],
+      "relationships": [
+        { "repository": ".github", "kind": "provides-public-design-guidance-to" },
+        { "repository": "discogs-ingestion", "kind": "provides-vocabulary-to" },
+        { "repository": "musicbrainz-ingestion", "kind": "provides-vocabulary-to" },
+        { "repository": "python-libraries", "kind": "provides-vocabulary-to" }
+      ],
       "homepage": "https://groovemap.music/",
-      "languages": ["CSS", "JavaScript", "JSON", "SVG"],
+      "languages": ["CSS", "Cypher", "Dockerfile", "HTML", "JavaScript", "JSON", "Just", "Markdown", "Python", "Shell", "SQL", "SVG", "TOML", "TSV", "XML", "YAML"],
       "topics": ["architecture", "branding", "design-system", "groovemap"],
       "license": "MIT",
       "commercial_license_available": false,
-      "release_units": ["brand asset package", "canonical media taxonomy", "public architecture documentation"],
+      "release_units": [
+        "brand asset package",
+        "canonical company-role vocabulary",
+        "canonical event vocabulary",
+        "canonical identifier vocabulary",
+        "canonical identity vocabulary",
+        "canonical media taxonomy",
+        "MusicBrainz tag-to-genre lookup",
+        "public architecture documentation"
+      ],
       "destination_visibility": "public",
       "publication_status": "public"
     },
@@ -154,6 +173,7 @@
       "responsibilities": ["Acquire and normalize Discogs data", "Own and publish the Discogs event contract"],
       "relationships": [
         { "repository": "deployment", "kind": "deployed-by" },
+        { "repository": "design", "kind": "vendors-vocabulary-from" },
         { "repository": "discogs-graph-enricher", "kind": "publishes-events-to" },
         { "repository": "discogs-sql-loader", "kind": "publishes-events-to" }
       ],
@@ -283,6 +303,7 @@
       "responsibilities": ["Acquire and normalize MusicBrainz data", "Own and publish the MusicBrainz event contract"],
       "relationships": [
         { "repository": "deployment", "kind": "deployed-by" },
+        { "repository": "design", "kind": "vendors-vocabulary-from" },
         { "repository": "musicbrainz-graph-enricher", "kind": "publishes-events-to" },
         { "repository": "musicbrainz-sql-loader", "kind": "publishes-events-to" }
       ],
@@ -393,6 +414,7 @@
       "responsibilities": ["Provide reusable runtime and resilience primitives", "Provide framework-neutral catalog agent tools"],
       "relationships": [
         { "repository": "catalog-api", "kind": "provides-libraries-to" },
+        { "repository": "design", "kind": "vendors-vocabulary-from" },
         { "repository": "mcp-server", "kind": "provides-agent-tools-to" }
       ],
       "homepage": null,

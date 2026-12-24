@@ -197,6 +197,182 @@ export function validateCanonicalCatalog(catalog) {
   return errors;
 }
 
+// The catalog edge from a repository that vendors a Design vocabulary, and the edge Design records back.
+export const VENDORS_VOCABULARY_EDGE = "vendors-vocabulary-from";
+export const PROVIDES_VOCABULARY_EDGE = "provides-vocabulary-to";
+
+// A backticked list of repository names: `a`, `b`, and `c` (a line break may fall between any two words).
+const REPOSITORY_LIST = String.raw`((?:\x60[^\x60\n]+\x60(?:,?\s+and\s+|,\s+)?)+)`;
+const VENDORING_STATEMENTS = [
+  ["vendoring rule", new RegExp(String.raw`vendored verbatim, byte for byte, into\s+(?:every repository [^\x60.]*?, beginning with\s+)?${REPOSITORY_LIST}`)],
+  ["promotion record", new RegExp(String.raw`The source records? in\s+${REPOSITORY_LIST}`)],
+];
+
+function backtickedNames(list) {
+  return [...list.matchAll(/`([^`]+)`/g)].map((match) => match[1]);
+}
+
+// The repositories a vocabulary README says vendor it: its vendoring rule and its promotion record must name the
+// same set. Returns { consumers, errors }.
+export function readmeVocabularyConsumers(markdown, source) {
+  const errors = [];
+  const statements = VENDORING_STATEMENTS.map(([label, pattern]) => {
+    const match = pattern.exec(markdown);
+    if (!match) errors.push(`${source}: the ${label} names no vendoring repository the check can read`);
+    return [label, match ? sorted(backtickedNames(match[1])) : null];
+  });
+  const [[, rule], [, record]] = statements;
+  if (rule && record && !sameValues(rule, record)) {
+    errors.push(`${source}: the vendoring rule names ${rule.join(", ")} but the promotion record names ${record.join(", ")}`);
+  }
+  return { consumers: sorted(new Set([...(rule ?? []), ...(record ?? [])])), errors };
+}
+
+// The "Vendored by" column of the CHANGELOG.md contract index, keyed by contract name.
+export function changelogVocabularyConsumers(markdown) {
+  const consumers = {};
+  for (const match of markdown.matchAll(/^\| `([a-z0-9-]+)` \| \[[^\]]*\]\([^)]*\) \| ([^|\n]*) \|$/gm)) {
+    consumers[match[1]] = sorted(backtickedNames(match[2]));
+  }
+  return consumers;
+}
+
+// Every repository a vocabulary README names as vendoring it must carry a vendors-vocabulary-from edge to design,
+// and design a provides-vocabulary-to edge back; an edge no README backs is stale. `readmes` maps each vendored
+// family name to { source, markdown }. `changelog`, when given, is CHANGELOG.md, whose contract index must agree.
+export function validateVocabularyConsumerEdges(catalog, readmes, changelog) {
+  const errors = [];
+  const repositories = catalog?.repositories ?? [];
+  const names = new Set(repositories.map((repository) => repository.name));
+  const consumersByFamily = {};
+  for (const [family, { source, markdown }] of Object.entries(readmes)) {
+    const result = readmeVocabularyConsumers(markdown, source);
+    errors.push(...result.errors);
+    consumersByFamily[family] = result.consumers;
+  }
+  if (changelog !== undefined) {
+    const index = changelogVocabularyConsumers(changelog);
+    for (const [family, consumers] of Object.entries(consumersByFamily)) {
+      if (!(family in index)) errors.push(`CHANGELOG.md: the contract index has no row for ${family}`);
+      else if (!sameValues(index[family], consumers)) {
+        errors.push(`CHANGELOG.md: the ${family} contract index names ${index[family].join(", ")} but ${readmes[family].source} names ${consumers.join(", ")}`);
+      }
+    }
+  }
+  const consumers = new Set(Object.values(consumersByFamily).flat());
+  const relationshipsOf = (name) => repositories.find((repository) => repository.name === name)?.relationships ?? [];
+  const hasEdge = (from, to, kind) => relationshipsOf(from).some((relationship) => relationship.repository === to && relationship.kind === kind);
+  for (const consumer of sorted(consumers)) {
+    const vendored = Object.keys(consumersByFamily).filter((family) => consumersByFamily[family].includes(consumer));
+    const families = `the ${vendored.join(", ")} ${vendored.length === 1 ? "vocabulary" : "vocabularies"}`;
+    if (!names.has(consumer)) {
+      errors.push(`${families} README names ${consumer} as vendoring it, but the catalog has no such repository`);
+      continue;
+    }
+    if (!hasEdge(consumer, "design", VENDORS_VOCABULARY_EDGE)) {
+      errors.push(`${consumer} vendors ${families} but has no ${VENDORS_VOCABULARY_EDGE} design relationship`);
+    }
+    if (!hasEdge("design", consumer, PROVIDES_VOCABULARY_EDGE)) {
+      errors.push(`design has no ${PROVIDES_VOCABULARY_EDGE} ${consumer} relationship, though ${consumer} vendors ${families}`);
+    }
+  }
+  for (const repository of repositories) {
+    for (const relationship of repository.relationships ?? []) {
+      if (relationship.kind === VENDORS_VOCABULARY_EDGE && (relationship.repository !== "design" || !consumers.has(repository.name))) {
+        errors.push(`${repository.name} has a ${VENDORS_VOCABULARY_EDGE} ${relationship.repository} relationship that no Design vocabulary README backs`);
+      }
+      if (relationship.kind === PROVIDES_VOCABULARY_EDGE && (repository.name !== "design" || !consumers.has(relationship.repository))) {
+        errors.push(`${repository.name} has a ${PROVIDES_VOCABULARY_EDGE} ${relationship.repository} relationship that no Design vocabulary README backs`);
+      }
+    }
+  }
+  return errors;
+}
+
+// The catalog language each tracked file is written in, by extension (or by name for extensionless files). A
+// template is written in the language it renders (banner.svg.tmpl is SVG). Files that are not written in a
+// language (binary assets, digest lists, lockfiles, licence and notice text, ignore rules) map to null. A file
+// type in neither table fails the check, so a new type cannot be added without deciding what it is.
+const LANGUAGE_BY_EXTENSION = {
+  ".css": "CSS",
+  ".cypher": "Cypher",
+  ".html": "HTML",
+  ".js": "JavaScript",
+  ".json": "JSON",
+  ".jsonl": "JSON",
+  ".md": "Markdown",
+  ".mjs": "JavaScript",
+  ".py": "Python",
+  ".sh": "Shell",
+  ".sql": "SQL",
+  ".svg": "SVG",
+  ".toml": "TOML",
+  ".tsv": "TSV",
+  ".webmanifest": "JSON",
+  ".xml": "XML",
+  ".yaml": "YAML",
+  ".yml": "YAML",
+};
+const LANGUAGE_BY_NAME = { Dockerfile: "Dockerfile", Justfile: "Just" };
+const NON_LANGUAGE_EXTENSIONS = new Set([".ico", ".lock", ".png", ".sha256", ".ttf", ".txt"]);
+const NON_LANGUAGE_NAMES = new Set([".gitignore", "LICENSE", "NOTICE"]);
+
+// Returns a language name, null for a file written in no language, or undefined for an unclassified file type.
+export function trackedFileLanguage(path) {
+  const name = path.split("/").pop();
+  if (name in LANGUAGE_BY_NAME) return LANGUAGE_BY_NAME[name];
+  if (NON_LANGUAGE_NAMES.has(name)) return null;
+  const rendered = name.endsWith(".tmpl") ? name.slice(0, -".tmpl".length) : name;
+  const dot = rendered.lastIndexOf(".");
+  const extension = dot > 0 ? rendered.slice(dot) : "";
+  if (extension in LANGUAGE_BY_EXTENSION) return LANGUAGE_BY_EXTENSION[extension];
+  if (NON_LANGUAGE_EXTENSIONS.has(extension)) return null;
+  return undefined;
+}
+
+// The release unit design's catalog entry must list for each taxonomy/<family>/ directory.
+export const TAXONOMY_RELEASE_UNITS = {
+  "company-roles": "canonical company-role vocabulary",
+  events: "canonical event vocabulary",
+  identifiers: "canonical identifier vocabulary",
+  identity: "canonical identity vocabulary",
+  "mb-tag-genre": "MusicBrainz tag-to-genre lookup",
+  media: "canonical media taxonomy",
+};
+
+// design's own catalog entry must describe this repository: its languages are exactly the languages of its tracked
+// files, and its release units name every taxonomy family it publishes. `paths` are tracked paths relative to the
+// repository root, with forward slashes.
+export function validateDesignCatalogEntry(catalog, paths) {
+  const errors = [];
+  const design = (catalog?.repositories ?? []).find((repository) => repository.name === "design");
+  if (!design) return ["catalog has no design entry"];
+  const tracked = new Map();
+  for (const path of paths) {
+    const language = trackedFileLanguage(path);
+    if (language === undefined) errors.push(`${path}: no catalog language is decided for this file type; classify it in scripts/validation-policy.mjs`);
+    else if (language !== null && !tracked.has(language)) tracked.set(language, path);
+  }
+  const listed = design.languages ?? [];
+  for (const [language, path] of [...tracked].sort(([left], [right]) => left.localeCompare(right))) {
+    if (!listed.includes(language)) errors.push(`design's catalog languages omit ${language}, which ${path} is written in`);
+  }
+  for (const language of listed) {
+    if (!tracked.has(language)) errors.push(`design's catalog languages list ${language}, but no tracked file is written in it`);
+  }
+  if (JSON.stringify(listed) !== JSON.stringify(sorted(listed))) errors.push("design's catalog languages must be sorted");
+  const families = new Set(paths.filter((path) => path.startsWith("taxonomy/") && path.split("/").length > 2).map((path) => path.split("/")[1]));
+  for (const family of sorted(families)) {
+    const unit = TAXONOMY_RELEASE_UNITS[family];
+    if (unit === undefined) errors.push(`taxonomy/${family}/ has no design release unit; add it to TAXONOMY_RELEASE_UNITS and the catalog`);
+    else if (!(design.release_units ?? []).includes(unit)) errors.push(`design's catalog release units omit "${unit}" (taxonomy/${family}/)`);
+  }
+  for (const family of Object.keys(TAXONOMY_RELEASE_UNITS)) {
+    if (!families.has(family)) errors.push(`TAXONOMY_RELEASE_UNITS names taxonomy/${family}/, which holds no tracked file`);
+  }
+  return errors;
+}
+
 const UNIT_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
   "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
 const TENS_WORDS = ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
