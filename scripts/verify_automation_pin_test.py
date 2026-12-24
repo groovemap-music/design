@@ -39,6 +39,22 @@ class VerifyPin(unittest.TestCase):
         with self.assertRaisesRegex(PinError, "does not exist"):
             verify(SHA, "v0.1.0", f"{SHA}\trefs/tags/v0.1.01\n")
 
+    def test_escapes_and_bare_cr_fail(self):
+        ref = "groovemap-music/automation/.github/workflows/reusable-ci.yml@" + OTHER
+        for bad in (
+            WF + '    uses: "groovemap-music\\u002fautomation/.github/workflows/reusable-ci.yml@' + OTHER + '" # v0.1.0\n',
+            WF + '    uses: "groovemap-music\\x2fautomation/.github/workflows/reusable-ci.yml@' + OTHER + '" # v0.1.0\n',
+            WF + '    "\\u0075ses": ' + ref + " # v0.1.0\n",
+            WF + "    name: x\r    uses: " + ref + " # v0.1.0\n",
+        ):
+            with self.assertRaises(PinError):
+                parse_pins(bad)
+        parse_pins(WF.replace("\n", "\r\n"))  # CRLF line endings stay valid
+
+    def test_non_yaml_whitespace_is_not_a_separator(self):
+        with self.assertRaises(PinError):
+            parse_pins(WF.replace(" # v0.1.0", "\u00a0# v0.1.0"))
+
     def test_bad_pin_shapes_fail(self):
         for bad in (
             WF.replace(SHA, "main"),

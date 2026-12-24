@@ -13,7 +13,7 @@ import sys
 
 REPO_URL = "https://github.com/groovemap-music/automation.git"
 USES = re.compile(
-    r"^\s*(?:-\s+)?uses:\s*groovemap-music/automation/\.github/workflows/reusable-ci\.yml@(\S+)(?:\s+#\s*(\S+))?\s*$"
+    r"^[ \t]*(?:-[ \t]+)?uses:[ \t]*groovemap-music/automation/\.github/workflows/reusable-ci\.yml@([^ \t]+)(?:[ \t]+#[ \t]*([^ \t]+))?[ \t]*$"
 )
 SHA = re.compile(r"^[0-9a-f]{40}$")
 TAG = re.compile(r"^v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$")
@@ -25,8 +25,15 @@ class PinError(Exception):
 
 def parse_pins(text):
     """Return the unique (sha, tag) pins found in workflow text."""
+    # YAML escapes (\u002f, \x2f, escaped keys) and bare CR let GitHub read a different
+    # reference than the one matched below, so refuse them outright.
+    if "\\" in text:
+        raise PinError("workflow files must not contain a backslash (YAML escapes can disguise a reference)")
+    if re.search(r"\r(?!\n)", text):
+        raise PinError("workflow files must not contain a bare carriage return")
     pins = set()
     for line in text.split("\n"):
+        line = line.removesuffix("\r")
         m = USES.match(line)
         if m:
             pins.add((m.group(1), m.group(2)))
