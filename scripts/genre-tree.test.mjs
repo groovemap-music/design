@@ -10,6 +10,7 @@ import { gzipSync } from "node:zlib";
 
 import { MAX_CHILDREN, validateGenreTree } from "./genre-tree.mjs";
 import { ROOT } from "./tooling.mjs";
+import { requirePython } from "./python-required.mjs";
 
 const treePath = resolve(ROOT, "taxonomy/mb-tag-genre/v1/discogs-genre-tree.json");
 const tree = JSON.parse(readFileSync(treePath, "utf8"));
@@ -53,8 +54,7 @@ function xml(kind, records) {
 }
 
 test("the generator rebuilds the tree byte-identically from a dump stream, applying the share rule", (t) => {
-  const probe = spawnSync("python3", ["--version"]);
-  if (probe.error) return t.skip("python3 is unavailable");
+  requirePython();
   const dir = mkdtempSync(join(tmpdir(), "genre-tree-"));
   try {
     // Style X: 7 records Rock, 2 Pop, 1 Jazz -> Rock (0.7) and Pop (0.2) kept, Jazz (0.1) dropped.
