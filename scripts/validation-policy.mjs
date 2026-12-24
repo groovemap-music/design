@@ -373,6 +373,49 @@ export function validateDesignCatalogEntry(catalog, paths) {
   return errors;
 }
 
+// The SPDX id a LICENSE file grants: its own `SPDX-License-Identifier:` header when present, otherwise the licence
+// named by its title text. Returns null when the text is not a licence this check recognises.
+export function detectLicenseId(text) {
+  const header = /^\s*(?:\/\/|#|\/\*)?\s*SPDX-License-Identifier:\s*([A-Za-z0-9.+-]+)/m.exec(text);
+  if (header) return header[1];
+  const head = text.slice(0, 600);
+  if (/^\s*MIT License\b/i.test(head)) return "MIT";
+  if (/GNU AFFERO GENERAL PUBLIC LICENSE/i.test(head) && /Version 3/i.test(head)) return "AGPL-3.0-only";
+  if (/Apache License/i.test(head) && /Version 2\.0/i.test(head)) return "Apache-2.0";
+  return null;
+}
+
+// The repositories ADR 0003 licenses together, and the SPDX id it names, read from the ADR's decision sentence
+// ("`a`, `b`, and `c` are licensed under `ID`") so the check follows the ADR, not a copy of it.
+export function parseCopyleftRepositories(adrText) {
+  const match = /((?:`[a-z0-9._-]+`(?:,\s+and\s+|,\s+|\s+and\s+)?)+)\s+are\s+licensed\s+under\s+`([A-Za-z0-9.+-]+)`/.exec(adrText);
+  if (!match) return null;
+  return { license: match[2], repositories: [...match[1].matchAll(/`([^`]+)`/g)].map((entry) => entry[1]) };
+}
+
+// Catalog licence data must agree with its sources: design's own entry with this repository's LICENSE, and every
+// repository ADR 0003 names with the licence the ADR decides plus an available commercial licence.
+export function validateCatalogLicenses(catalog, licenseText, adrText) {
+  const errors = [];
+  const entries = catalog?.repositories ?? [];
+  const design = entries.find((repository) => repository.name === "design");
+  const actual = detectLicenseId(licenseText);
+  if (actual === null) errors.push("LICENSE names no licence the check recognises; add an SPDX-License-Identifier header or extend detectLicenseId");
+  else if (!design) errors.push("catalog has no design entry");
+  else if (design.license !== actual) errors.push(`design's catalog license is ${design.license}, but its LICENSE grants ${actual}`);
+  const decision = parseCopyleftRepositories(adrText);
+  if (decision === null) return [...errors, "ADR 0003 names no repositories licensed under an SPDX id; the check cannot read its decision sentence"];
+  for (const name of decision.repositories) {
+    const repository = entries.find((candidate) => candidate.name === name);
+    if (!repository) errors.push(`ADR 0003 licenses ${name}, which the catalog does not list`);
+    else {
+      if (repository.license !== decision.license) errors.push(`${name}'s catalog license is ${repository.license}, but ADR 0003 decides ${decision.license}`);
+      if (repository.commercial_license_available !== true) errors.push(`${name}'s catalog must set commercial_license_available to true (ADR 0003)`);
+    }
+  }
+  return errors;
+}
+
 const UNIT_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
   "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
 const TENS_WORDS = ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];

@@ -16,8 +16,11 @@ import {
   findRepositoryCountClaims,
   validateActionReference,
   validateAutomationPin,
+  detectLicenseId,
+  parseCopyleftRepositories,
   validateCanonicalCatalog,
   validateCatalogContract,
+  validateCatalogLicenses,
   validateDesignCatalogEntry,
   validateFixtureSet,
   validateOrganizationVerification,
@@ -1264,4 +1267,30 @@ test("each vocabulary capability checks its reviewed digests as a standalone val
     assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
     assert.match(result.stdout, new RegExp(`${name} vocabulary and schema file\\(s\\) against taxonomy/vocabularies\\.sha256`));
   }
+});
+
+test("catalog licenses follow this repository's LICENSE and ADR 0003", () => {
+  const licenseText = readFileSync(resolve(root, "LICENSE"), "utf8");
+  const adrText = readFileSync(resolve(root, "docs/adr/0003-agpl-commercial-licensing.md"), "utf8");
+  assert.deepEqual(validateCatalogLicenses(catalog, licenseText, adrText), []);
+  assert.deepEqual(parseCopyleftRepositories(adrText), {
+    license: "AGPL-3.0-only",
+    repositories: ["analytics-engine", "catalog-api", "graph-explorer", "operations-console"],
+  });
+
+  const wrongDesign = structuredClone(catalog);
+  repositoryIn(wrongDesign, "design").license = "AGPL-3.0-only";
+  assert.match(validateCatalogLicenses(wrongDesign, licenseText, adrText).join("\n"), /design's catalog license is AGPL-3.0-only, but its LICENSE grants MIT/);
+
+  const wrongApi = structuredClone(catalog);
+  repositoryIn(wrongApi, "catalog-api").license = "MIT";
+  assert.match(validateCatalogLicenses(wrongApi, licenseText, adrText).join("\n"), /catalog-api's catalog license is MIT, but ADR 0003 decides AGPL-3.0-only/);
+
+  const noCommercial = structuredClone(catalog);
+  repositoryIn(noCommercial, "graph-explorer").commercial_license_available = false;
+  assert.match(validateCatalogLicenses(noCommercial, licenseText, adrText).join("\n"), /graph-explorer's catalog must set commercial_license_available to true/);
+
+  assert.equal(detectLicenseId("// SPDX-License-Identifier: Apache-2.0\n"), "Apache-2.0");
+  assert.match(validateCatalogLicenses(catalog, "Some custom terms", adrText).join("\n"), /LICENSE names no licence/);
+  assert.match(validateCatalogLicenses(catalog, licenseText, "No decision here").join("\n"), /cannot read its decision sentence/);
 });
