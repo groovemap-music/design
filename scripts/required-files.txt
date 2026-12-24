@@ -101,6 +101,8 @@ scripts/mb-tag-genre.test.mjs
 scripts/mb-tag-review.mjs
 scripts/mb-tag-review.test.mjs
 scripts/media-mapper.mjs
+scripts/publication-handoff.mjs
+scripts/publication-handoff.test.mjs
 scripts/publication-readiness.mjs
 scripts/python-required.mjs
 scripts/python-required.test.mjs
