@@ -49,6 +49,8 @@ Install the pinned tools with `just setup`, then run the credential-free `just c
 
 Pull requests and pushes to `main` use the reusable GrooveMap CI workflow pinned to an immutable automation commit. Dependabot opens ordinary pull requests, so dependency updates execute the same required job and complete validation graph as contributor pull requests; there is no actor-specific reduced path.
 
+The `Automation pin` job in `.github/workflows/ci.yml` is a plain `runs-on` job owned by this repository, not part of the reusable workflow. It runs `scripts/verify_automation_pin.py` over every `groovemap-music/automation` pin in `.github/workflows/*.yml` and fails unless each pinned SHA is the commit its `# vX.Y.Z` tag peels to in `groovemap-music/automation`. It must stay outside the reusable workflow and its `setup-command`/`check-command`, because a forged pin decides what those run. **The `Automation pin` check must be a required status check in the repository ruleset**; that setting is changed by the operator, not by repository checks. `just check` only validates that the job is present.
+
 The catalog schema is available at [`catalog/repositories.schema.json`](catalog/repositories.schema.json). Its contract is exercised with synthetic data in [`fixtures/catalog-valid.json`](fixtures/catalog-valid.json) and against the canonical catalog. Private operational metadata remains outside this repository.
 
 Repository-specific recipes keep design capabilities visible instead of hiding them behind generic automation names:
@@ -56,7 +58,7 @@ Repository-specific recipes keep design capabilities visible instead of hiding t
 | Recipe | Purpose |
 | --- | --- |
 | `policy-check` | Validate public governance, the local recipe-provider contract, immutable CI, and exposure boundaries. |
-| `hygiene` | Run CI's publication-hygiene check from the script pinned by the automation revision; `just hygiene --fetch` caches it during `setup`. |
+| `hygiene` | Run CI's publication-hygiene check from the script pinned by the automation revision; `just hygiene --fetch` first verifies the pinned SHA is the commit its `# vX.Y.Z` tag peels to in `groovemap-music/automation` (via `git ls-remote`), then caches the script during `setup`. |
 | `links` | Verify repository-local Markdown references without contacting remote services. |
 | `catalog` | Validate the canonical public repository catalog and its closed schema. |
 | `taxonomy` | Validate the canonical media vocabulary, schemas, mapper, and conformance fixtures. |
