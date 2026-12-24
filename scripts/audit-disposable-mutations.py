@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Run the frozen audit's source mutants in disposable Git archives."""
 
 from __future__ import annotations

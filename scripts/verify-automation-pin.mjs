@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+
 // Online check, deliberately outside `just check`: the CI automation pin must be exactly the
 // commit its `# vX.Y.Z` comment names in groovemap-music/automation. The comparison is pure
 // and tested with fixtures; only main() touches the network, and only through `git ls-remote`.

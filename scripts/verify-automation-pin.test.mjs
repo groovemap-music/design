@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+
 import assert from "node:assert/strict";
 import test from "node:test";
 import { comparePin, parseAutomationPin, tagCommit } from "./verify-automation-pin.mjs";
