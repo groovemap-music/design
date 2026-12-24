@@ -5,6 +5,7 @@ import { dirname, extname, relative, resolve, sep } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
+import { LICENSE_HEADER_LINES, LICENSE_MARKER, missingLicenseHeaders, requiredGroupProblems, sourceFiles, trackedPaths } from "./source-files.mjs";
 import { validateAccentTokens, validateStateTokens } from "./brand-tokens.mjs";
 import { validateGenreTree } from "./genre-tree.mjs";
 import { validateReviewQueue, validateTagLookup, validateTagVocabulary } from "./mb-tag-genre.mjs";
@@ -109,65 +110,13 @@ const REQUIRED_FILES = [
   "catalog/repositories.json",
   "catalog/repositories.schema.json",
   "docs/README.md",
-  "docs/adr/0001-repository-ownership-boundary.md",
-  "docs/adr/0002-shared-automation-boundary.md",
-  "docs/adr/0003-agpl-commercial-licensing.md",
-  "docs/adr/0004-beadhive-compatible-branch-policy.md",
-  "docs/adr/0005-source-owned-catalog-ingestion.md",
-  "docs/adr/0006-opentelemetry-metrics.md",
-  "docs/adr/0007-canonical-media-taxonomy.md",
-  "docs/adr/0008-victoriametrics-tracing-runtime-alerting.md",
-  "docs/adr/0009-native-identity-and-provider-aliases.md",
-  "docs/adr/0010-first-party-events-consent-and-deletion.md",
-  "docs/adr/0011-catalog-identifiers-and-manufacturing-credits.md",
-  "docs/adr/0012-postgresql-property-graph-migration.md",
-  "docs/audits/organization-wide-verification-2026-09-13.md",
   "docs/programs/catalog-identifiers.md",
-  "docs/audits/portfolio-effectiveness-2026-09-14.md",
-  "docs/audits/repowise-defect-risk-2026-09-14.md",
-  "docs/audits/shared-delivery-rollout-2026-09-14.md",
-  "docs/audits/targeted-defect-audit-2026-09-14.md",
   "docs/programs/media-taxonomy.md",
   "docs/programs/native-identity-and-events.md",
   "docs/programs/neo4j-to-postgresql-graph.md",
   "fixtures/catalog-valid.json",
   "mise.lock",
-  "scripts/brand-consumers.mjs",
-  "scripts/brand-consumers.test.mjs",
-  "scripts/brand-font.test.mjs",
-  "scripts/brand-guide.test.mjs",
-  "scripts/brand-tokens.mjs",
-  "scripts/brand-tokens.test.mjs",
-  "scripts/build.mjs",
-  "scripts/audit-catalog-fixtures.py",
-  "scripts/audit-disposable-mutations.py",
-  "scripts/audit-real-database-mutations.py",
-  "scripts/check-governance.mjs",
-  "scripts/check-recipes.mjs",
-  "scripts/check-recipes.test.mjs",
   "scripts/check-secrets.sh",
-  "scripts/contract-manifests.mjs",
-  "scripts/contract-manifests.test.mjs",
-  "scripts/discogs-genre-tree.py",
-  "scripts/genre-tree.mjs",
-  "scripts/genre-tree.test.mjs",
-  "scripts/lookup-status.mjs",
-  "scripts/lookup-status.test.mjs",
-  "scripts/mb-tag-drift.mjs",
-  "scripts/mb-tag-drift.test.mjs",
-  "scripts/mb-tag-genre.mjs",
-  "scripts/mb-tag-genre.py",
-  "scripts/mb-tag-genre.test.mjs",
-  "scripts/mb-tag-review.mjs",
-  "scripts/mb-tag-review.test.mjs",
-  "scripts/media-mapper.mjs",
-  "scripts/publication-readiness.mjs",
-  "scripts/tooling.mjs",
-  "scripts/validate.mjs",
-  "scripts/validate.test.mjs",
-  "scripts/validation-policy.mjs",
-  "scripts/vocabulary-digests.mjs",
-  "scripts/vocabulary-golden.test.mjs",
   "taxonomy/company-roles/README.md",
   "taxonomy/company-roles/v1/contract.sha256",
   "taxonomy/company-roles/v1/company-block.schema.json",
@@ -188,28 +137,6 @@ const REQUIRED_FILES = [
   "taxonomy/events/v1/event-envelope.schema.json",
   "taxonomy/events/v1/event-types.json",
   "taxonomy/events/v1/event-types.schema.json",
-  "taxonomy/events/v1/fixtures/event-account-erasure-requested.json",
-  "taxonomy/events/v1/fixtures/event-account-export-requested.json",
-  "taxonomy/events/v1/fixtures/event-collection-item-added.json",
-  "taxonomy/events/v1/fixtures/event-collection-item-removed.json",
-  "taxonomy/events/v1/fixtures/event-collection-item-updated.json",
-  "taxonomy/events/v1/fixtures/event-consent-granted.json",
-  "taxonomy/events/v1/fixtures/event-consent-revoked.json",
-  "taxonomy/events/v1/fixtures/event-recommendation-dismissed.json",
-  "taxonomy/events/v1/fixtures/event-recommendation-hidden.json",
-  "taxonomy/events/v1/fixtures/event-recommendation-opened.json",
-  "taxonomy/events/v1/fixtures/event-recommendation-saved.json",
-  "taxonomy/events/v1/fixtures/event-recommendation-shown.json",
-  "taxonomy/events/v1/fixtures/event-search-query.json",
-  "taxonomy/events/v1/fixtures/event-search-result-impression.json",
-  "taxonomy/events/v1/fixtures/event-wantlist-item-added.json",
-  "taxonomy/events/v1/fixtures/event-wantlist-item-removed.json",
-  "taxonomy/events/v1/fixtures/impression-recommendation-shown.json",
-  "taxonomy/events/v1/fixtures/impression-search-result.json",
-  "taxonomy/events/v1/fixtures/invalid-event-missing-consent-purposes.json",
-  "taxonomy/events/v1/fixtures/invalid-event-unknown-type.json",
-  "taxonomy/events/v1/fixtures/invalid-impression-missing-candidate-set-id.json",
-  "taxonomy/events/v1/fixtures/invalid-impression-missing-policy-id.json",
   "taxonomy/events/v1/impression.schema.json",
   "taxonomy/identifiers/README.md",
   "taxonomy/identifiers/v1/contract.sha256",
@@ -277,7 +204,9 @@ function requireCondition(condition, message) {
 
 function checkRequiredFiles() {
   const missing = REQUIRED_FILES.filter((path) => !existsSync(resolve(ROOT, path)));
-  requireCondition(missing.length === 0, `${missing.length} required file(s) missing:\n${missing.map((path) => `required file is missing: ${path}`).join("\n")}`);
+  const groupProblems = requiredGroupProblems(trackedPaths(ROOT));
+  const problems = [...missing.map((path) => `required file is missing: ${path}`), ...groupProblems.map((problem) => `required group is incomplete: ${problem}`)];
+  requireCondition(problems.length === 0, `${problems.length} required file problem(s):\n${problems.join("\n")}`);
 }
 
 // Every problem with a tracked Markdown file's local links, as `file:line: problem`, in tracked-file order.
@@ -675,10 +604,9 @@ function checkLicense() {
   requireCondition(licenseHash === MIT_SHA256, "LICENSE must remain the unmodified approved MIT text");
   const notice = readFileSync(resolve(ROOT, "NOTICE"), "utf8");
   requireCondition(/MIT License/.test(notice) && /does not grant trademark rights/i.test(notice), "NOTICE must retain the copyright/trademark boundary");
-  for (const path of ["Justfile", "brand/font.mjs", "brand/mark.mjs", "brand/raster.mjs", "brand/render.mjs", "scripts/brand-consumers.mjs", "scripts/brand-consumers.test.mjs", "scripts/brand-font.test.mjs", "scripts/brand-guide.test.mjs", "scripts/brand-tokens.mjs", "scripts/brand-tokens.test.mjs", "scripts/build.mjs", "scripts/check-governance.mjs", "scripts/check-recipes.mjs", "scripts/check-recipes.test.mjs", "scripts/check-secrets.sh", "scripts/contract-manifests.mjs", "scripts/contract-manifests.test.mjs", "scripts/media-mapper.mjs", "scripts/publication-readiness.mjs", "scripts/tooling.mjs", "scripts/validate.mjs", "scripts/validate.test.mjs", "scripts/validation-policy.mjs", "scripts/vocabulary-digests.mjs", "scripts/vocabulary-golden.test.mjs"]) {
-    requireCondition(readFileSync(resolve(ROOT, path), "utf8").includes("SPDX-License-Identifier: MIT"), `${path} is missing MIT license metadata`);
-  }
-  console.log("Verified MIT license metadata and the separate trademark boundary.");
+  const unlicensed = missingLicenseHeaders(ROOT);
+  requireCondition(unlicensed.length === 0, `${unlicensed.length} source file(s) lack the MIT license header (${LICENSE_MARKER}) in their first ${LICENSE_HEADER_LINES} lines:\n${unlicensed.map((path) => `${path} is missing MIT license metadata`).join("\n")}`);
+  console.log(`Verified MIT license metadata on ${sourceFiles(ROOT).length} tracked source files and the separate trademark boundary.`);
 }
 
 function checkDependencies() {

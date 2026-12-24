@@ -1,0 +1,92 @@
+// SPDX-License-Identifier: MIT
+
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { after, test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import { lintProblems } from "./lint.mjs";
+import { isSourceFile, missingLicenseHeaders, requiredGroupProblems, sourceFiles } from "./source-files.mjs";
+
+const SCRIPTS = resolve(fileURLToPath(import.meta.url), "..");
+const { NODE_TEST_CONTEXT: _context, ...env } = process.env;
+const scratch = mkdtempSync(join(realpathSync(tmpdir()), "source-files-"));
+after(() => rmSync(scratch, { recursive: true, force: true }));
+
+// A throwaway git tree holding the given files, tracked as soon as it is built.
+function tree(files, { scripts = false } = {}) {
+  const root = mkdtempSync(join(scratch, "tree-"));
+  if (scripts) cpSync(SCRIPTS, join(root, "scripts"), { recursive: true });
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(resolve(root, path, ".."), { recursive: true });
+    writeFileSync(join(root, path), text);
+  }
+  for (const args of [["init", "-q"], ["add", "-A"]]) spawnSync("git", args, { cwd: root });
+  return root;
+}
+
+const HEADER = "// SPDX-License-Identifier: MIT\n";
+
+test("source files come from git ls-files and leave out the spike evidence", () => {
+  const root = tree({
+    "scripts/new-tool.mjs": HEADER,
+    "scripts/new_tool.py": "#!/usr/bin/env python3\n# SPDX-License-Identifier: MIT\n",
+    "docs/spikes/gm-x/scripts/run.py": "print(1)\n",
+    "docs/README.md": "text\n",
+    Justfile: "# SPDX-License-Identifier: MIT\n",
+  });
+  assert.deepEqual(sourceFiles(root).sort(), ["Justfile", "scripts/new-tool.mjs", "scripts/new_tool.py"]);
+  assert.equal(isSourceFile("docs/spikes/gm-x/package.mjs"), false);
+});
+
+test("a new script without the licence header fails the licence check, and a header on line 2 passes", () => {
+  const root = tree({
+    "scripts/headed.mjs": HEADER,
+    "scripts/shebang.py": "#!/usr/bin/env python3\n# SPDX-License-Identifier: MIT\n",
+    "scripts/bare.mjs": "export {};\n",
+    "scripts/bare.py": "print(1)\n",
+    "scripts/buried.mjs": "export {};\n\n\n\n// SPDX-License-Identifier: MIT\n",
+  });
+  assert.deepEqual(missingLicenseHeaders(root).sort(), ["scripts/bare.mjs", "scripts/bare.py", "scripts/buried.mjs"]);
+});
+
+test("the licence gate names an unlicensed new script in a copy of this repository's scripts", () => {
+  const root = tree({ "scripts/new-gate.mjs": "export {};\n" }, { scripts: true });
+  for (const name of ["LICENSE", "NOTICE"]) cpSync(resolve(SCRIPTS, "..", name), join(root, name));
+  spawnSync("git", ["add", "-A"], { cwd: root });
+  const result = spawnSync(process.execPath, ["scripts/validate.mjs", "--license"], { cwd: root, encoding: "utf8", env });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /scripts\/new-gate\.mjs is missing MIT license metadata/);
+});
+
+test("a missing, gapped or absent required group is reported, and a complete one is not", () => {
+  const complete = [
+    "docs/adr/0001-first.md",
+    "docs/adr/0002-second.md",
+    "docs/audits/review-2026-11-09.md",
+    "taxonomy/events/v1/fixtures/event-fit-shown.json",
+    "taxonomy/events/v1/fixtures/event-search-query.json",
+    "scripts/validate.mjs",
+  ];
+  assert.deepEqual(requiredGroupProblems(complete), []);
+  const gapped = [...complete, "docs/adr/0004-fourth.md"];
+  assert.match(requiredGroupProblems(gapped).join("\n"), /architecture decisions are numbered 1, 2, 4: expected 3 and found 4/);
+  assert.match(requiredGroupProblems(complete.filter((path) => !path.includes("audits"))).join("\n"), /no tracked dated audits/);
+  assert.match(requiredGroupProblems(complete.filter((path) => !path.includes("event-fit"))).join("\n"), /no tracked event-fit fixtures/);
+});
+
+test("lint reports a syntax error in a tracked file of each kind and skips spike files", () => {
+  const root = tree({
+    "scripts/ok.mjs": HEADER + "export const a = 1;\n",
+    "scripts/broken.mjs": HEADER + "export const = ;\n",
+    "scripts/broken.py": "def (:\n",
+    "scripts/broken.sh": "if then\n",
+    "docs/spikes/gm-x/broken.py": "def (:\n",
+  });
+  const { checked, problems } = lintProblems(root);
+  assert.equal(checked, 4);
+  assert.deepEqual(problems.map((line) => line.split(":")[0]).sort(), ["scripts/broken.mjs", "scripts/broken.py", "scripts/broken.sh"]);
+});

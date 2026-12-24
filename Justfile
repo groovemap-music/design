@@ -13,53 +13,9 @@ setup:
 # Run the complete credential-free local and CI boundary.
 check: lint test policy-check links catalog taxonomy identity events identifiers company-roles brand license-check audit secret-scan build install-check
 
-# Statically validate executable source and the repository recipe contract.
+# Statically validate every tracked source file (the list comes from git ls-files, see scripts/source-files.mjs).
 lint:
-    {{tool}} node --check brand/font.mjs
-    {{tool}} node --check brand/mark.mjs
-    {{tool}} node --check brand/raster.mjs
-    {{tool}} node --check brand/render.mjs
-    {{tool}} node --check scripts/brand-consumers.mjs
-    {{tool}} node --check scripts/brand-consumers.test.mjs
-    {{tool}} node --check scripts/brand-font.test.mjs
-    {{tool}} node --check scripts/brand-guide.test.mjs
-    {{tool}} node --check scripts/brand-tokens.mjs
-    {{tool}} node --check scripts/brand-tokens.test.mjs
-    {{tool}} node --check scripts/build.mjs
-    {{tool}} node --check scripts/check-governance.mjs
-    {{tool}} node --check scripts/check-recipes.mjs
-    {{tool}} node --check scripts/check-recipes.test.mjs
-    {{tool}} node --check scripts/contract-manifests.mjs
-    {{tool}} node --check scripts/control-bytes.mjs
-    {{tool}} node --check scripts/control-bytes.test.mjs
-    {{tool}} node --check scripts/contract-manifests.test.mjs
-    {{tool}} node --check scripts/dependency-boundary.mjs
-    {{tool}} node --check scripts/dependency-boundary.test.mjs
-    {{tool}} node --check scripts/event-type-walkthrough.test.mjs
-    {{tool}} node --check scripts/gate-errors.test.mjs
-    {{tool}} node --check scripts/genre-tree.mjs
-    {{tool}} node --check scripts/genre-tree.test.mjs
-    {{tool}} node --check scripts/lookup-status.mjs
-    {{tool}} node --check scripts/lookup-status.test.mjs
-    {{tool}} node --check scripts/mb-tag-drift.mjs
-    {{tool}} node --check scripts/mb-tag-drift.test.mjs
-    {{tool}} node --check scripts/mb-tag-genre.mjs
-    {{tool}} node --check scripts/mb-tag-genre.test.mjs
-    {{tool}} node --check scripts/mb-tag-review.mjs
-    {{tool}} node --check scripts/mb-tag-review.test.mjs
-    {{tool}} node --check taxonomy/mb-tag-genre/review/core.js
-    {{tool}} node --check scripts/media-mapper.mjs
-    {{tool}} node --check scripts/publication-readiness.mjs
-    {{tool}} node --check scripts/quick-start.test.mjs
-    {{tool}} node --check scripts/tooling.mjs
-    {{tool}} node --check scripts/validate.mjs
-    {{tool}} node --check scripts/validate.test.mjs
-    {{tool}} node --check scripts/validation-policy.mjs
-    {{tool}} node --check scripts/verify-automation-pin.mjs
-    {{tool}} node --check scripts/verify-automation-pin.test.mjs
-    {{tool}} node --check scripts/vocabulary-digests.mjs
-    {{tool}} node --check scripts/vocabulary-golden.test.mjs
-    bash -n scripts/check-secrets.sh
+    {{tool}} node scripts/lint.mjs
 
 test:
     {{tool}} node --test scripts/*.test.mjs
