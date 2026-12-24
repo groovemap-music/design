@@ -31,6 +31,8 @@ lint:
     {{tool}} node --check scripts/check-recipes.test.mjs
     {{tool}} node --check scripts/contract-manifests.mjs
     {{tool}} node --check scripts/contract-manifests.test.mjs
+    {{tool}} node --check scripts/dependency-boundary.mjs
+    {{tool}} node --check scripts/dependency-boundary.test.mjs
     {{tool}} node --check scripts/event-type-walkthrough.test.mjs
     {{tool}} node --check scripts/genre-tree.mjs
     {{tool}} node --check scripts/genre-tree.test.mjs
@@ -135,7 +137,9 @@ brand-consumers *flags:
 license-check:
     {{tool}} node scripts/validate.mjs --license
 
-# The repository has no package-manager dependencies; fail if that changes without an audit policy.
+# The repository root's tools have zero third-party dependencies; fail if that changes without an audit policy.
+# Also list every manifest, lockfile and Dockerfile under docs/spikes/ as archived evidence outside the gate
+# (not linted, tested or dependency-monitored), and fail if one appears anywhere else in the tracked tree.
 audit:
     {{tool}} node scripts/validate.mjs --dependencies
 
