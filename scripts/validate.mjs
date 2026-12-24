@@ -19,6 +19,7 @@ import {
   validateCanonicalCatalog,
   validateCatalogContract,
   validateCompanyFixtureSet,
+  validateCatalogLicenses,
   validateDesignCatalogEntry,
   validateCompanyRoleVocabulary,
   validateEventEnvelopeContract,
@@ -305,6 +306,12 @@ function checkCatalog() {
   const trackedPaths = trackedFiles().map((path) => relative(ROOT, path).split(sep).join("/"));
   const designErrors = validateDesignCatalogEntry(catalog, trackedPaths);
   requireCondition(designErrors.length === 0, `design's catalog entry differs from this repository:\n- ${designErrors.join("\n- ")}`);
+  const licenseErrors = validateCatalogLicenses(
+    catalog,
+    readFileSync(resolve(ROOT, "LICENSE"), "utf8"),
+    readFileSync(resolve(ROOT, "docs/adr/0003-agpl-commercial-licensing.md"), "utf8"),
+  );
+  requireCondition(licenseErrors.length === 0, `catalog licenses differ from LICENSE and ADR 0003:\n- ${licenseErrors.join("\n- ")}`);
   for (const arguments_ of [["metaschema", schemaPath], ["validate", schemaPath, ...instances, "--format-assertion"]]) {
     const result = spawnSync("jsonschema", arguments_, { cwd: ROOT, encoding: "utf8" });
     requireCondition(!result.error, `unable to execute the pinned JSON Schema validator: ${result.error?.message}`);
@@ -313,6 +320,7 @@ function checkCatalog() {
   console.log(`Verified the 2020-12 public catalog schema against ${instances.length} catalog document(s).`);
   console.log(`Verified the repository counts stated in ${REPOSITORY_COUNT_DOCUMENTS.join(", ")} against the catalog.`);
   console.log(`Verified a vendors-vocabulary-from edge for every consumer the ${VENDORED_VOCABULARIES.length} vocabulary READMEs and ${CHANGELOG} name.`);
+  console.log("Verified design's catalog license against LICENSE and the ADR 0003 repositories' license and commercial availability.");
   console.log(`Verified design's catalog languages against ${trackedPaths.length} tracked files and its release units against taxonomy/.`);
 }
 
