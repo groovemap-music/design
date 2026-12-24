@@ -17,6 +17,10 @@ check: lint test policy-check links catalog taxonomy identity events identifiers
 lint:
     {{tool}} node scripts/lint.mjs
 
+# Rewrite scripts/required-files.txt from git ls-files and the pattern groups; commit the diff as a reviewed change.
+sync-required-files:
+    {{tool}} node scripts/sync-required-files.mjs
+
 test:
     {{tool}} node --test scripts/*.test.mjs
 

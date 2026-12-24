@@ -71,6 +71,7 @@ Repository-specific recipes keep design capabilities visible instead of hiding t
 | --- | --- |
 | `policy-check` | Validate public governance, the local recipe-provider contract, immutable CI, and exposure boundaries. |
 | `links` | Verify repository-local Markdown references without contacting remote services. |
+| `sync-required-files` | Rewrite `scripts/required-files.txt` from the tracked tree and its pattern groups, so an intended addition or deletion is a reviewed diff. |
 | `catalog` | Validate the canonical public repository catalog and its closed schema. |
 | `taxonomy` | Validate the canonical media vocabulary, schemas, mapper, and conformance fixtures. |
 | `tag-drift` | Compare the mb-tag-genre lookup with a newer vocabulary or tree, offline; exits 1 on broken paths and writes review work. |

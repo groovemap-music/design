@@ -148,6 +148,12 @@ const STEPS = {
   "ADR record"(directory, addition) {
     editText(directory, ADR, (text) => text.replace(/(\n### 20[^\n]*\n(?:(?!\n### )[\s\S])*?\n```\n(?:[a-z_]+\.[a-z_]+\n)+)```/, `$1${addition.type.id}\n\`\`\``));
   },
+  async "Required files"(directory) {
+    const git = ["git", "-c", "user.name=walkthrough", "-c", "user.email=walkthrough@example.invalid"];
+    await run(git[0], [...git.slice(1), "init", "--quiet"], { cwd: directory });
+    await run(git[0], [...git.slice(1), "add", "--all"], { cwd: directory });
+    await run(process.execPath, ["scripts/sync-required-files.mjs"], { cwd: directory });
+  },
 };
 
 function applies(step, addition) {
@@ -172,10 +178,12 @@ async function gate(directory, { full }) {
     ["just events", [process.execPath, "scripts/validate.mjs", "--events"]],
     ["the golden tables", [process.execPath, "--test", "scripts/vocabulary-golden.test.mjs"]],
   ];
+  // The required-file list reads `git ls-files`, so the copy is a repository for every walk.
+  const git = ["git", "-c", "user.name=walkthrough", "-c", "user.email=walkthrough@example.invalid", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"];
+  await run(git[0], [...git.slice(1), "init", "--quiet"], options);
+  await run(git[0], [...git.slice(1), "add", "--all"], options);
+  steps.push(["the required-file list", [process.execPath, "scripts/validate.mjs", "--required-files"]]);
   if (full) {
-    const git = ["git", "-c", "user.name=walkthrough", "-c", "user.email=walkthrough@example.invalid", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"];
-    await run(git[0], [...git.slice(1), "init", "--quiet"], options);
-    await run(git[0], [...git.slice(1), "add", "--all"], options);
     await run(git[0], [...git.slice(1), "commit", "--quiet", "--no-verify", "--message", "walkthrough"], options);
     steps.unshift(["the publication handoff", [process.execPath, "scripts/publication-readiness.mjs"]]);
     steps.push(["the unit tests", [process.execPath, "--test", "scripts/validate.test.mjs"]]);
@@ -239,8 +247,9 @@ test("leaving out any one README step fails the gate", { concurrency: 4 }, async
           const result = await walk(addition, step.label);
           assert.equal(result.passed, false, `${addition.type.id} passed the gate without the README step "${step.label}", so the step is not needed or not checked`);
           // The README says which part of the gate catches a missing step: the golden tables for the golden table and
-          // the ADR record, `just events` for every other step.
-          assert.equal(result.failed, ["Golden table", "ADR record"].includes(step.label) ? "the golden tables" : "just events", result.output);
+          // the ADR record, the required-file list for the required files, `just events` for every other step.
+          const expected = { "Golden table": "the golden tables", "ADR record": "the golden tables", "Required files": "the required-file list" }[step.label] ?? "just events";
+          assert.equal(result.failed, expected, result.output);
         }),
       );
     }

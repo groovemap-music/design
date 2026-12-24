@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 
@@ -58,7 +58,7 @@ export const REQUIRED_GROUPS = [
   { name: "dated audits", pattern: /^docs\/audits\/[a-z0-9-]+-\d{4}-\d{2}-\d{2}\.md$/ },
   { name: "event-fit fixtures", pattern: /^taxonomy\/events\/v1\/fixtures\/event-fit-[a-z0-9-]+\.json$/ },
   { name: "event fixtures", pattern: /^taxonomy\/events\/v1\/fixtures\/event-[a-z0-9-]+\.json$/ },
-  { name: "repository scripts", pattern: /^scripts\/[a-z0-9-]+\.(mjs|py|sh)$/ },
+  { name: "repository scripts", pattern: /^scripts\/[a-z0-9.-]+\.(mjs|py|sh)$/ },
 ];
 
 // One problem per group that is empty or has a numbering gap.
@@ -77,4 +77,37 @@ export function requiredGroupProblems(paths) {
     });
   }
   return [...new Set(problems)];
+}
+
+// The committed required-file list: anchors (files no pattern covers, edited by hand) plus every tracked file a
+// group matches (written by `just sync-required-files`). Validation fails when a listed file is missing, which
+// is an accidental deletion, and when a tracked file a group matches is not listed, which is an unreviewed addition.
+// An intentional deletion or addition is therefore a reviewed change to this list.
+export const REQUIRED_LIST = "scripts/required-files.txt";
+
+export function readRequiredList(root) {
+  return readFileSync(resolve(root, REQUIRED_LIST), "utf8").split("\n").filter(Boolean);
+}
+
+export function groupMembers(paths) {
+  return paths.filter((path) => !isExcluded(path) && REQUIRED_GROUPS.some((group) => group.pattern.test(path)));
+}
+
+export function requiredListProblems(root) {
+  const tracked = trackedPaths(root);
+  const listed = readRequiredList(root);
+  const problems = listed.filter((path) => !existsSync(resolve(root, path))).map((path) => `required file is missing: ${path}`);
+  const known = new Set(listed);
+  for (const path of groupMembers(tracked)) {
+    if (!known.has(path)) problems.push(`tracked file is not in ${REQUIRED_LIST}: ${path} (run \`just sync-required-files\` and review the change)`);
+  }
+  problems.push(...requiredGroupProblems(tracked).map((problem) => `required group is incomplete: ${problem}`));
+  return problems;
+}
+
+// The list as it should be committed: every listed file no group covers, plus every tracked group member, sorted.
+export function syncedRequiredList(root) {
+  const covers = (path) => REQUIRED_GROUPS.some((group) => group.pattern.test(path));
+  const anchors = readRequiredList(root).filter((path) => !covers(path));
+  return [...new Set([...anchors, ...groupMembers(trackedPaths(root))])].sort();
 }

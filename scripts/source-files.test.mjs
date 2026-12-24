@@ -9,7 +9,7 @@ import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { lintProblems } from "./lint.mjs";
-import { isSourceFile, missingLicenseHeaders, requiredGroupProblems, sourceFiles } from "./source-files.mjs";
+import { isSourceFile, missingLicenseHeaders, requiredGroupProblems, requiredListProblems, sourceFiles, syncedRequiredList } from "./source-files.mjs";
 
 const SCRIPTS = resolve(fileURLToPath(import.meta.url), "..");
 const { NODE_TEST_CONTEXT: _context, ...env } = process.env;
@@ -89,4 +89,36 @@ test("lint reports a syntax error in a tracked file of each kind and skips spike
   const { checked, problems } = lintProblems(root);
   assert.equal(checked, 4);
   assert.deepEqual(problems.map((line) => line.split(":")[0]).sort(), ["scripts/broken.mjs", "scripts/broken.py", "scripts/broken.sh"]);
+});
+
+test("the required list fails a deleted audit or ADR and an unlisted ADR until it is synced", () => {
+  const files = {
+    "scripts/required-files.txt": "LICENSE\n",
+    LICENSE: "x\n",
+    "docs/adr/0001-a.md": "a\n",
+    "docs/adr/0002-b.md": "b\n",
+    "docs/audits/review-2026-11-09.md": "r\n",
+    "docs/audits/other-2026-11-10.md": "o\n",
+    "taxonomy/events/v1/fixtures/event-fit-shown.json": "{}\n",
+    "scripts/tool.mjs": HEADER,
+    "docs/spikes/gm-x/scripts/run.py": "x\n",
+  };
+  const git = (root, ...args) => spawnSync("git", args, { cwd: root });
+  const root = tree(files);
+  assert.match(requiredListProblems(root).join("\n"), /not in scripts\/required-files\.txt: docs\/adr\/0002-b\.md/);
+  const synced = syncedRequiredList(root);
+  assert.ok(!synced.some((path) => path.startsWith("docs/spikes/")));
+  writeFileSync(join(root, "scripts/required-files.txt"), `${synced.join("\n")}\n`);
+  git(root, "add", "-A");
+  assert.deepEqual(requiredListProblems(root), []);
+
+  rmSync(join(root, "docs/audits/other-2026-11-10.md"));
+  assert.match(requiredListProblems(root).join("\n"), /required file is missing: docs\/audits\/other-2026-11-10\.md/);
+  writeFileSync(join(root, "docs/audits/other-2026-11-10.md"), "o\n");
+  rmSync(join(root, "docs/adr/0002-b.md"));
+  assert.match(requiredListProblems(root).join("\n"), /required file is missing: docs\/adr\/0002-b\.md/);
+  writeFileSync(join(root, "docs/adr/0002-b.md"), "b\n");
+  writeFileSync(join(root, "docs/adr/0003-c.md"), "c\n");
+  git(root, "add", "-A");
+  assert.match(requiredListProblems(root).join("\n"), /not in scripts\/required-files\.txt: docs\/adr\/0003-c\.md/);
 });

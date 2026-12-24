@@ -68,7 +68,8 @@ Adding an event type (a new verb on a surface, or a new surface) takes these edi
 9. **Contract manifest.** Regenerate [`v1/contract.sha256`](v1/contract.sha256) with `mise exec -- node scripts/contract-manifests.mjs --write`.
 10. **Changelog.** Add a line to [`CHANGELOG.md`](../../CHANGELOG.md) that names the new contract digest and every repository that must re-vendor.
 11. **ADR record.** Add the id to the list in the newest dated amendment of [ADR 0010](../../docs/adr/0010-first-party-events-consent-and-deletion.md#amendments), or open a new dated amendment with its own list. The golden table test fails when the ADR's lists and the vocabulary differ.
+12. **Required files.** Run `mise exec -- just sync-required-files` so [`scripts/required-files.txt`](../../scripts/required-files.txt) lists the new fixture, and commit the change. `just policy-check` fails while a tracked fixture is not listed, and while a listed file is missing.
 
-Then run `just check`. `just events` fails until steps 1 to 5 and 7 to 10 agree, and `just test` fails until steps 6 and 11 do.
+Then run `just check`. `just events` fails until steps 1 to 5 and 7 to 10 agree, `just test` fails until steps 6 and 11 do, and `just policy-check` fails until step 12 does.
 
 Any other change to a file in `v1/`, fixtures included, takes steps 9 and 10. A change to the vocabulary or one of its schemas also takes step 7, step 8 when `v1/event-types.json` itself changed, and step 6 for every key whose target moved or appeared. A change to a mapping rule comes with a fixture that proves it, so it moves the contract digest too.

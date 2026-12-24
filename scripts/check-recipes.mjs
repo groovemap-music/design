@@ -34,6 +34,7 @@ const DOMAIN_RECIPES = new Set([
   "links",
   "policy-check",
   "publication-readiness",
+  "sync-required-files",
   "tag-drift",
   "tag-review",
   "tag-review-build",
