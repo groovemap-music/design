@@ -327,3 +327,27 @@ test("page: after a merge and reload, merged rows are done, unmerged decisions s
   edited.rows.find((row) => row.t === old.rows[2].t).h = "0".repeat(16);
   assert.deepEqual(R.reconcile(edited, stale), { merged: 2, changed: 1 }, "a row that changed needs review again");
 });
+
+test("page: every printed count reads right for 0, 1 and 2", () => {
+  assert.equal(R.plural(0, "decision", "decisions"), "decisions");
+  assert.equal(R.plural(1, "decision", "decisions"), "decision");
+  assert.equal(R.plural(2, "decision", "decisions"), "decisions");
+  assert.equal(R.countText(0, "decision", "decisions"), "0 decisions");
+  assert.equal(R.countText(1, "decision", "decisions"), "1 decision");
+  assert.equal(R.countText(2, "decision", "decisions"), "2 decisions");
+  assert.equal(R.countText(1000, "decision", "decisions"), "1,000 decisions");
+  assert.equal(R.countText(1, "use", "uses"), "1 use");
+  assert.equal(R.countText(2, "use", "uses"), "2 uses");
+  assert.equal(R.reconcileMessage({ merged: 0, changed: 0 }), "");
+  assert.equal(R.reconcileMessage({ merged: 1, changed: 0 }), "1 saved decision is already merged into the lookup.");
+  assert.equal(R.reconcileMessage({ merged: 2, changed: 0 }), "2 saved decisions are already merged into the lookup.");
+  assert.equal(R.reconcileMessage({ merged: 0, changed: 1 }), "1 changed row needs review again.");
+  assert.equal(R.reconcileMessage({ merged: 2, changed: 2 }), "2 saved decisions are already merged into the lookup; 2 changed rows need review again.");
+});
+
+test("page: no count is printed with a hard-coded plural noun", () => {
+  const html = readFileSync(join(REVIEW, "index.html"), "utf8");
+  for (const fragment of [`" decisions`, `" decision not`, `" uses"`, `" changed rows`, `" saved decisions`]) {
+    assert.ok(!html.includes(fragment), `index.html still prints ${fragment} after a count; use R.countText`);
+  }
+});

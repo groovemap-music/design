@@ -155,7 +155,7 @@
     if (!row) { out.appendChild(el("div", "tag", "Queue empty")); out.appendChild(el("div", "meta", "Every row is merged into the lookup.")); return; }
     var title = el("div", "tag", row.t);
     out.appendChild(title);
-    var meta = el("div", "meta", "row " + fmt(state.pos + 1) + " of " + fmt(c.total) + " · " + fmt(row.u) + " uses");
+    var meta = el("div", "meta", "row " + fmt(state.pos + 1) + " of " + fmt(c.total) + " · " + R.countText(row.u, "use", "uses"));
     meta.appendChild(el("span", "badge", row.b === "agree_genre" ? "models agree" : "models disagree"));
     out.appendChild(meta);
     var other = R.otherPath(row);
@@ -178,7 +178,7 @@
     $("b-redo").disabled = state.redo.length === 0;
     var unexported = c.decided - state.exportedAt;
     var s = $("saved");
-    s.textContent = (storageOk ? "Saved in this browser." : "Browser storage is unavailable: export your progress.") + " " + (unexported > 0 ? fmt(unexported) + " decisions not exported yet." : "Everything is exported.");
+    s.textContent = (storageOk ? "Saved in this browser." : "Browser storage is unavailable: export your progress.") + " " + (unexported > 0 ? R.countText(unexported, "decision", "decisions") + " not exported yet." : "Everything is exported.");
     s.className = "stats" + (!storageOk || unexported >= 200 ? " warn" : "");
     document.title = fmt(c.open) + " open · mb-tag-genre review";
   }
@@ -226,7 +226,7 @@
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
     state.exportedAt = c.decided; save(); render();
-    toast("Exported " + fmt(c.decided) + " decisions.");
+    toast("Exported " + R.countText(c.decided, "decision", "decisions") + ".");
   }
   function doImport(file) {
     var reader = new FileReader();
@@ -236,7 +236,7 @@
       var r = R.importProgress(data, state, parsed);
       if (r.error) { toast(r.error); return; }
       save(); render();
-      toast("Imported " + fmt(r.imported) + " decisions" + (r.skipped ? ", ignored " + fmt(r.skipped) : "") + ".");
+      toast("Imported " + R.countText(r.imported, "decision", "decisions") + (r.skipped ? ", ignored " + fmt(r.skipped) : "") + ".");
     };
     reader.readAsText(file);
   }
@@ -288,7 +288,7 @@
 
   save();
   render();
-  if (reconciled.merged || reconciled.changed) toast(reconciled.merged + " saved decisions are already merged into the lookup" + (reconciled.changed ? "; " + reconciled.changed + " changed rows need review again" : "") + ".");
+  if (reconciled.merged || reconciled.changed) toast(R.reconcileMessage(reconciled));
   if (!state.reviewer.trim()) $("who").focus();
 })();
 </script>
