@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+import { posix } from "node:path";
+
 import { mapFixtureInput } from "./media-mapper.mjs";
 
 const REQUIRED_REPOSITORY_FIELDS = [
@@ -1956,6 +1958,45 @@ export function validateCompanyFixtureSet(vocabulary, fixtures) {
   const covered = new Set(fixtures.flatMap((fixture) => fixture.expected?.role_categories ?? []));
   for (const category of COMPANY_ROLE_CATEGORIES) {
     if (!covered.has(category)) errors.push(`role category has no conformance fixture: ${category}`);
+  }
+  return errors;
+}
+
+// A docs index entry counts only as a Markdown link target, so prose that names a file does not satisfy it.
+function linkedPaths(markdown, fromDirectory) {
+  const targets = new Set();
+  for (const raw of extractLinks(markdown)) {
+    const link = raw.replace(/^<|>$/g, "").split("#", 1)[0];
+    if (!link || /^(?:[a-z][a-z0-9+.-]*:|\/)/i.test(link)) continue;
+    targets.add(posix.normalize(posix.join(fromDirectory, decodeURIComponent(link))));
+  }
+  return targets;
+}
+
+// Every ADR and spike must be reachable from docs/README.md, and every top-level directory must own a row
+// in README.md's "What lives here" table. Deleting an index line or a row must fail `just check`.
+export function validateDocumentationIndex({ docsReadme, readme, adrFiles, spikeDirectories, topLevelDirectories }) {
+  const errors = [];
+  const docsLinks = linkedPaths(docsReadme, "docs");
+  for (const file of adrFiles) {
+    if (!docsLinks.has(`docs/adr/${file}`)) errors.push(`docs/README.md does not link docs/adr/${file}`);
+  }
+  for (const directory of spikeDirectories) {
+    const prefix = `docs/spikes/${directory}`;
+    // A spike directory holds the code behind a report, written as docs/spikes/<directory>-<title>.md.
+    const linked = [...docsLinks].some((target) => target === prefix || target.startsWith(`${prefix}/`) || target.startsWith(`${prefix}-`));
+    if (!linked) errors.push(`docs/README.md does not link docs/spikes/${directory}/`);
+  }
+  const section = readme.split(/^## What lives here\s*$/m)[1]?.split(/^## /m)[0];
+  if (section === undefined) return [...errors, "README.md has no 'What lives here' section"];
+  const rowPaths = section
+    .split("\n")
+    .filter((line) => line.startsWith("|"))
+    .flatMap((line) => [...line.split("|")[1].matchAll(/`([^`]+)`/g)].map((match) => match[1]));
+  for (const directory of topLevelDirectories) {
+    if (!rowPaths.some((path) => path === `${directory}/` || path.startsWith(`${directory}/`))) {
+      errors.push(`README.md's 'What lives here' table has no row for ${directory}/`);
+    }
   }
   return errors;
 }

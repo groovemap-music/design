@@ -21,6 +21,7 @@ import {
   validateCanonicalCatalog,
   validateCatalogContract,
   validateCatalogLicenses,
+  validateDocumentationIndex,
   validateDesignCatalogEntry,
   validateFixtureSet,
   validateOrganizationVerification,
@@ -1293,4 +1294,20 @@ test("catalog licenses follow this repository's LICENSE and ADR 0003", () => {
   assert.equal(detectLicenseId("// SPDX-License-Identifier: Apache-2.0\n"), "Apache-2.0");
   assert.match(validateCatalogLicenses(catalog, "Some custom terms", adrText).join("\n"), /LICENSE names no licence/);
   assert.match(validateCatalogLicenses(catalog, licenseText, "No decision here").join("\n"), /cannot read its decision sentence/);
+});
+
+test("the documentation index fails when an ADR, a spike, or a top-level row goes missing", () => {
+  const input = {
+    docsReadme: "- [ADR 1](adr/0001-a.md)\n- [ADR 2](adr/0002-b.md)\n- [report](spikes/gm-design-aaaa-report.md)\n- [spike](spikes/gm-design-bbbb/README.md)\n",
+    readme: "# T\n\n## What lives here\n\n| Path | Owns |\n| --- | --- |\n| [`docs/`](docs/README.md) | x |\n| [`taxonomy/media/`](taxonomy/media/README.md) | y |\n\n## Next\n\n| `scripts/` | not in the section |\n",
+    adrFiles: ["0001-a.md", "0002-b.md"],
+    spikeDirectories: ["gm-design-aaaa", "gm-design-bbbb"],
+    topLevelDirectories: ["docs", "taxonomy"],
+  };
+  assert.deepEqual(validateDocumentationIndex(input), []);
+  assert.match(validateDocumentationIndex({ ...input, docsReadme: input.docsReadme.replace(/- \[ADR 2\].*\n/, "") }).join("\n"), /does not link docs\/adr\/0002-b\.md/);
+  assert.match(validateDocumentationIndex({ ...input, docsReadme: "prose naming adr/0001-a.md only" }).join("\n"), /does not link docs\/adr\/0001-a\.md/);
+  assert.match(validateDocumentationIndex({ ...input, spikeDirectories: [...input.spikeDirectories, "gm-design-cccc"] }).join("\n"), /does not link docs\/spikes\/gm-design-cccc\//);
+  assert.match(validateDocumentationIndex({ ...input, topLevelDirectories: [...input.topLevelDirectories, "scripts"] }).join("\n"), /no row for scripts\//);
+  assert.match(validateDocumentationIndex({ ...input, readme: "# T\n" }).join("\n"), /no 'What lives here' section/);
 });

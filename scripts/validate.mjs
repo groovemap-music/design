@@ -19,6 +19,7 @@ import {
   validateCanonicalCatalog,
   validateCatalogContract,
   validateCompanyFixtureSet,
+  validateDocumentationIndex,
   validateCatalogLicenses,
   validateDesignCatalogEntry,
   validateCompanyRoleVocabulary,
@@ -60,6 +61,7 @@ export {
   validateRepowiseDefectRisk,
   validateSharedDeliveryRollout,
   validateTargetedDefectAudit,
+  validateDocumentationIndex,
   validateTelemetryDecision,
 } from "./validation-policy.mjs";
 
@@ -680,6 +682,26 @@ function checkPublicSafety() {
   console.log("Verified the repository's public-content boundary.");
 }
 
+function checkDocumentationIndex() {
+  const names = (directory, keep) => readdirSync(resolve(ROOT, directory), { withFileTypes: true }).filter(keep).map((entry) => entry.name).sort();
+  const errors = validateDocumentationIndex({
+    docsReadme: readFileSync(resolve(ROOT, "docs/README.md"), "utf8"),
+    readme: readFileSync(resolve(ROOT, "README.md"), "utf8"),
+    adrFiles: names("docs/adr", (entry) => entry.isFile() && entry.name.endsWith(".md")),
+    spikeDirectories: names("docs/spikes", (entry) => entry.isDirectory()),
+    topLevelDirectories: trackedTopLevelDirectories(),
+  });
+  requireCondition(errors.length === 0, `documentation index:\n- ${errors.join("\n- ")}`);
+  console.log("Verified that docs/README.md links every ADR and spike and README.md has a row for every top-level directory.");
+}
+
+// Tracked directories only: untracked and ignored local directories (coverage/, node_modules/) are not repository content.
+function trackedTopLevelDirectories() {
+  return [...new Set(trackedFiles().map((path) => relative(ROOT, path)).filter((path) => path.includes(sep)).map((path) => path.split(sep)[0]))]
+    .filter((name) => !name.startsWith("."))
+    .sort();
+}
+
 function checkPolicy() {
   checkRequiredFiles();
   checkWorkflow();
@@ -753,6 +775,7 @@ function run(mode) {
     "--dependencies": checkDependencies,
     "--events": checkEvents,
     "--identifiers": checkIdentifiers,
+    "--index": checkDocumentationIndex,
     "--identity": checkIdentity,
     "--license": checkLicense,
     "--links": checkLinks,
