@@ -111,13 +111,14 @@ test("validation input is the tracked publishable source tree", () => {
 });
 
 test("publication handoff implementation is local and non-mutating", () => {
+  const handoff = readFileSync(resolve(root, "scripts/publication-handoff.mjs"), "utf8");
   const script = readFileSync(resolve(root, "scripts/publication-readiness.mjs"), "utf8");
-  assert.match(script, /publication_action_performed: false/);
-  assert.match(script, /catalog_schema_version: catalog\.schema_version/);
-  assert.match(script, /catalog_source_repositories: catalogSourceRepositories/);
+  assert.match(handoff, /publication_action_performed: false/);
+  assert.match(handoff, /catalog_schema_version: catalog\.schema_version/);
+  assert.match(handoff, /catalog_source_repositories: CATALOG_SOURCE_REPOSITORIES/);
   assert.match(script, /git\("status", "--porcelain"/);
   for (const forbidden of ["gh ", "tofu ", "git push", "visibility", "fetch(", "https.request"]) {
-    assert.equal(script.includes(forbidden), false, `publication handoff contains forbidden operation: ${forbidden}`);
+    assert.equal(`${handoff}${script}`.includes(forbidden), false, `publication handoff contains forbidden operation: ${forbidden}`);
   }
 });
 
@@ -767,9 +768,8 @@ test("sortedUnique orders lists by Unicode code point, not UTF-16 code unit", ()
 });
 
 test("publication handoff carries the media taxonomy digest", () => {
-  const script = readFileSync(resolve(root, "scripts/publication-readiness.mjs"), "utf8");
-  assert.match(script, /media_taxonomy_sha256: createHash\("sha256"\)/);
-  assert.match(script, /media_taxonomy_version: taxonomy\.taxonomy_version/);
+  const script = readFileSync(resolve(root, "scripts/publication-handoff.mjs"), "utf8");
+  assert.match(script, /entry\("media_taxonomy", "taxonomy\/media\/v1\/media-taxonomy\.json"/);
 });
 
 import {
@@ -1002,13 +1002,6 @@ test("the identity and events capabilities run as standalone validation modes", 
   }
 });
 
-test("publication handoff carries the identity and event vocabulary digests", () => {
-  const script = readFileSync(resolve(root, "scripts/publication-readiness.mjs"), "utf8");
-  assert.match(script, /identity_vocabulary_sha256: createHash\("sha256"\)/);
-  assert.match(script, /event_types_sha256: createHash\("sha256"\)/);
-  assert.match(script, /event_type_count: eventTypes\.event_types\.length/);
-});
-
 import {
   mapCompanyBlock,
   mapIdentifierBlock,
@@ -1141,14 +1134,6 @@ test("the identifier and company-role capabilities run as standalone validation 
     assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
     assert.match(result.stdout, marker);
   }
-});
-
-test("publication handoff carries the identifier and company-role vocabulary digests", () => {
-  const script = readFileSync(resolve(root, "scripts/publication-readiness.mjs"), "utf8");
-  assert.match(script, /identifier_types_sha256: createHash\("sha256"\)/);
-  assert.match(script, /company_roles_sha256: createHash\("sha256"\)/);
-  assert.match(script, /identifier_type_count: identifierTypes\.identifier_types\.length/);
-  assert.match(script, /company_role_category_count: companyRoles\.role_categories\.length/);
 });
 
 import { sha256 } from "./tooling.mjs";

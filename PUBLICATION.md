@@ -19,10 +19,14 @@ The command first runs the complete credential-free `just check` gate. That gate
 - the SHA-256 and version of `taxonomy/media/v1/media-taxonomy.json`;
 - the SHA-256 and version of `taxonomy/identity/v1/identity-vocabulary.json` and `taxonomy/events/v1/event-types.json`;
 - the SHA-256 and version of `taxonomy/identifiers/v1/identifier-types.json` and `taxonomy/company-roles/v1/company-roles.json`;
+- the path and SHA-256 of the reviewed-digest manifest `taxonomy/vocabularies.sha256` and of the brand asset manifest `brand/assets.sha256`;
 - for each of those five vocabularies, the path, SHA-256, and file count of its contract manifest `v1/contract.sha256`, which covers the vocabulary, its schemas, and every conformance fixture (the digest consumers pin; [`CHANGELOG.md`](CHANGELOG.md) records each contract change and who must re-vendor);
-- the catalog repository count and schema version;
+- `pinned_files`: the SHA-256 of every file a consumer pins, as one map from path to digest. It is derived, not listed by hand: everything each contract manifest covers (so the event, impression, identifier-block, and company-block schemas, and every fixture), each contract manifest, the catalog, and the two manifests above;
+- the catalog repository count and schema version, and the vocabulary term counts, which are reported as found and never checked against a fixed number;
 - the sorted source-owned ingestion repository identities; and
 - an explicit statement that no publication action was performed.
+
+The handoff compares the digest of every pinned file before and after it validates, so a file that changes in between fails it and is named, while an additive change that was reviewed and recorded (a vocabulary term, a fixture) passes with its new digests.
 
 Infrastructure may pin those values after its own review without copying private operational
 configuration into this repository. A later reviewer can regenerate the handoff from the

@@ -153,9 +153,9 @@ test("the publication handoff prints every contract digest and refuses an untold
   const untold = { ...inputs, files: { ...inputs.files, media: { ...inputs.files.media, "fixtures/new-case.json": "a".repeat(64) } } };
   assert.throws(() => contractHandoff(untold), /fixtures\/new-case\.json is part of the media contract/);
 
-  const script = readFileSync(resolve(root, "scripts/publication-readiness.mjs"), "utf8");
+  const script = readFileSync(resolve(root, "scripts/publication-handoff.mjs"), "utf8");
   assert.match(script, /const contracts = contractHandoff\(collectContractInputs\(root\)\);/);
-  assert.match(script, /^ {2}\.\.\.contracts,$/m);
+  assert.match(script, /^ {4}\.\.\.contracts,$/m);
 });
 
 test("each vocabulary README tells consumers to pin the contract digest, and how a contract change is recorded", () => {
