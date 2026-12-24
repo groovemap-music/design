@@ -34,6 +34,8 @@ lint:
     {{tool}} node --check scripts/event-type-walkthrough.test.mjs
     {{tool}} node --check scripts/genre-tree.mjs
     {{tool}} node --check scripts/genre-tree.test.mjs
+    {{tool}} node --check scripts/lookup-status.mjs
+    {{tool}} node --check scripts/lookup-status.test.mjs
     {{tool}} node --check scripts/mb-tag-drift.mjs
     {{tool}} node --check scripts/mb-tag-drift.test.mjs
     {{tool}} node --check scripts/mb-tag-genre.mjs
@@ -79,6 +81,7 @@ catalog:
 # Validate the canonical media taxonomy, its schemas, and the conformance fixtures.
 taxonomy:
     {{tool}} node scripts/validate.mjs --taxonomy
+    {{tool}} node scripts/lookup-status.mjs
 
 # Serve the mb-tag-genre review page on localhost (no network calls; Ctrl-C stops it), or open it as a file.
 tag-review:
