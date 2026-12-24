@@ -143,6 +143,8 @@ const REQUIRED_FILES = [
   "scripts/discogs-genre-tree.py",
   "scripts/genre-tree.mjs",
   "scripts/genre-tree.test.mjs",
+  "scripts/lookup-status.mjs",
+  "scripts/lookup-status.test.mjs",
   "scripts/mb-tag-drift.mjs",
   "scripts/mb-tag-drift.test.mjs",
   "scripts/mb-tag-genre.mjs",
