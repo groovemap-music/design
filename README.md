@@ -4,7 +4,7 @@ This repository is the source of truth for GrooveMap's public design contracts: 
 
 ## Quick start
 
-You need [`mise`](https://mise.jdx.dev/) to install the pinned toolchain (Node.js, `just`, the JSON Schema validator, the secret scanners, and the resvg rasterizer), at the versions in `.mise.toml` and the checksums in `mise.lock`. resvg publishes builds for Linux x86-64 and macOS only, so `just check` runs there. Nothing else is required, and no credentials or network services are used.
+You need [`mise`](https://mise.jdx.dev/) to install the pinned toolchain (Node.js, Python, `just`, the JSON Schema validator, the secret scanners, and the resvg rasterizer), at the versions in `.mise.toml` and the checksums in `mise.lock`. resvg publishes builds for Linux x86-64 and macOS only, so `just check` runs there. Python 3 is required, not optional: the tests that replay the tag-lookup and genre-tree generators byte for byte, and `just tag-review`, run `python3`. A missing `python3` fails those tests rather than skipping them, so run through `mise exec --`. Nothing else is required, and no credentials or network services are used.
 
 ```sh
 mise install              # install the pinned tools, including just

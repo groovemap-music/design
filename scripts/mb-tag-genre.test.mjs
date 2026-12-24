@@ -9,6 +9,7 @@ import test from "node:test";
 
 import { pathInTree, treeIndex, validateReviewQueue, validateTagLookup, validateTagVocabulary } from "./mb-tag-genre.mjs";
 import { ROOT } from "./tooling.mjs";
+import { requirePython } from "./python-required.mjs";
 
 const GENERATOR = resolve(ROOT, "scripts/mb-tag-genre.py");
 const SPIKE = resolve(ROOT, "taxonomy/mb-tag-genre/v1/fixtures/spike-569");
@@ -16,7 +17,6 @@ const read = (path) => JSON.parse(readFileSync(path, "utf8"));
 const spikeTree = read(join(SPIKE, "discogs-genre-tree-spike.json"));
 const spikeLookup = read(join(SPIKE, "mb-tag-genre.json"));
 const spikeQueue = read(join(SPIKE, "review-queue.json"));
-const pythonMissing = spawnSync("python3", ["--version"]).error;
 
 function python(args, { isolated = true, env = {} } = {}) {
   return spawnSync("python3", [...(isolated ? ["-I"] : []), ...args], { encoding: "utf8", env: { ...process.env, ...env } });
@@ -121,7 +121,7 @@ test("the ported cascade reproduces the spike's cascade figures from its capture
 // --- the generator ----------------------------------------------------------------------------
 
 test("a replay rebuilds the committed lookup and queue byte-identically with the SDKs and the network unavailable", (t) => {
-  if (pythonMissing) return t.skip("python3 is unavailable");
+  requirePython();
   withTemp("mbtag-replay", (dir) => {
     const isolated = join(dir, "isolated");
     let run = propose(join(SPIKE, "captures"), isolated);
@@ -144,7 +144,7 @@ test("a replay rebuilds the committed lookup and queue byte-identically with the
 });
 
 test("the committed v1 lookup and queue replay byte-identically from the committed captures, with the network unavailable", (t) => {
-  if (pythonMissing) return t.skip("python3 is unavailable");
+  requirePython();
   const V1 = resolve(ROOT, "taxonomy/mb-tag-genre/v1");
   withTemp("mbtag-v1-replay", (dir) => {
     const site = join(dir, "site");
@@ -161,7 +161,7 @@ test("the committed v1 lookup and queue replay byte-identically from the committ
 });
 
 test("a capture miss fails the replay instead of calling out, and writes nothing", (t) => {
-  if (pythonMissing) return t.skip("python3 is unavailable");
+  requirePython();
   withTemp("mbtag-miss", (dir) => {
     for (const model of ["claude-opus-5-5", "jev-1.14.0"]) {
       const captures = join(dir, `captures-${model}`);
@@ -180,7 +180,7 @@ test("a capture miss fails the replay instead of calling out, and writes nothing
 });
 
 test("a capture answered by another model aborts the replay", (t) => {
-  if (pythonMissing) return t.skip("python3 is unavailable");
+  requirePython();
   withTemp("mbtag-pin", (dir) => {
     const captures = join(dir, "captures");
     cpSync(join(SPIKE, "captures"), captures, { recursive: true });
@@ -281,7 +281,7 @@ function tinySetup(dir) {
 }
 
 test("--live asks the pinned models, captures every answer, and buckets the rows by the ADR 0020 cascade", (t) => {
-  if (pythonMissing) return t.skip("python3 is unavailable");
+  requirePython();
   withTemp("mbtag-live", (dir) => {
     const { env } = tinySetup(dir);
     const opts = { vocab: join(dir, "vocab.json"), tree: join(dir, "tree.json") };
@@ -334,7 +334,7 @@ test("--live asks the pinned models, captures every answer, and buckets the rows
 });
 
 test("--live aborts when a response reports a model other than the pinned one", (t) => {
-  if (pythonMissing) return t.skip("python3 is unavailable");
+  requirePython();
   withTemp("mbtag-live-pin", (dir) => {
     const { env } = tinySetup(dir);
     const opts = { vocab: join(dir, "vocab.json"), tree: join(dir, "tree.json"), live: true, isolated: false };
@@ -375,7 +375,7 @@ with tarfile.open(out, "w:bz2") as tar:
 `;
 
 test("the vocabulary step streams a dump, checks its SHA256SUMS, and keeps tags with min-uses or more", (t) => {
-  if (pythonMissing) return t.skip("python3 is unavailable");
+  requirePython();
   withTemp("mbtag-vocab", (dir) => {
     const dump = join(dir, "mbdump-derived.tar.bz2");
     assert.equal(python(["-c", MAKE_DUMP, dump]).status, 0);
