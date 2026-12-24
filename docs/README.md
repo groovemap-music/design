@@ -112,7 +112,6 @@ maintained current state.
   records the maintainer's GO on a 3D WebGL renderer for concept A.
 - [Non-Latin candidate recall with a realistic candidate pool](spikes/gm-design-e0b.1-nonlatin-identity.md)
   records the narrow, uneven GO, reported as exact artist and label aggregates against the bar.
-
 - [Cover Art Archive coverage and identity fit](spikes/gm-design-1hm4-cover-art-archive-fit.md)
   records a NO-GO with the measurement blocked on access rights: no coverage or precision was
   measured. It keeps the planned sample, proposed thresholds, and what would unblock the run, and
@@ -136,6 +135,9 @@ maintained current state.
   records the measurement as BLOCKED on access rights (verdict NO-GO, sample size zero), with the
   proposed thresholds, the unexecuted sample design, and what would unblock a run. It is not a
   coverage finding.
+- [UPC-A and EAN-13 forms of one GTIN: measurement code](spikes/gm-design-ey3.1/README.md)
+  documents the throwaway script and inputs behind the measurement in ADR 0011's second
+  2026-09-25 amendment. It has no report of its own: the aggregate counts live in the ADR.
 
 ## Verification reports
 

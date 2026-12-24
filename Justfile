@@ -67,9 +67,10 @@ policy-check:
     {{tool}} node scripts/check-recipes.mjs
     {{tool}} node scripts/validate.mjs --policy
 
-# Verify local Markdown references without contacting remote services.
+# Verify local Markdown references, and that the READMEs index every ADR, spike, and top-level directory.
 links:
     {{tool}} node scripts/validate.mjs --links
+    {{tool}} node scripts/validate.mjs --index
 
 # Validate the public repository catalog and its closed schema.
 catalog:
