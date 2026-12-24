@@ -1631,7 +1631,7 @@ const REQUIRED_COMPANY_FIXTURES = [
   "discogs-no-companies",
   "discogs-malformed-entries",
 ];
-const ALIAS_KEY_SEPARATOR = " ";
+const ALIAS_KEY_SEPARATOR = "\u0000";
 
 function compareByCodePoint(left, right) {
   const leftPoints = Array.from(left);

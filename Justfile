@@ -30,6 +30,8 @@ lint:
     {{tool}} node --check scripts/check-recipes.mjs
     {{tool}} node --check scripts/check-recipes.test.mjs
     {{tool}} node --check scripts/contract-manifests.mjs
+    {{tool}} node --check scripts/control-bytes.mjs
+    {{tool}} node --check scripts/control-bytes.test.mjs
     {{tool}} node --check scripts/contract-manifests.test.mjs
     {{tool}} node --check scripts/dependency-boundary.mjs
     {{tool}} node --check scripts/dependency-boundary.test.mjs
