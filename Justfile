@@ -140,15 +140,15 @@ hygiene *args:
     #!/usr/bin/env bash
     set -euo pipefail
     set -- {{args}}
-    pin="$(cat .github/workflows/*.yml | sed -nE 's#^[[:space:]]*(-[[:space:]]+)?uses:[[:space:]]*groovemap-music/automation/\.github/workflows/reusable-ci\.yml@([^[:space:]]+).*#\2#p' | sort -u)"
+    pin="$(find .github/workflows -maxdepth 1 -type f \( -iname '*.yml' -o -iname '*.yaml' \) -exec cat {} + | sed -nE 's#^[[:space:]]*(-[[:space:]]+)?uses:[[:space:]]*groovemap-music/automation/\.github/workflows/reusable-ci\.yml@([^[:space:]]+).*#\2#p' | sort -u)"
     if [[ ! "$pin" =~ ^[0-9a-f]{40}$ ]]; then
-      echo "ERROR .github/workflows/*.yml must pin reusable-ci.yml to exactly one full commit SHA" >&2
+      echo "ERROR .github/workflows/*.yml and *.yaml must pin reusable-ci.yml to exactly one full commit SHA" >&2
       exit 2
     fi
     cache="$(git rev-parse --git-common-dir)/publication-hygiene"
     script="$cache/$pin.py"
     if [[ "${1:-}" == --fetch ]]; then
-      verified="$(python3 -I -B scripts/verify_automation_pin.py .github/workflows/*.yml)"
+      verified="$(python3 -I -B scripts/verify_automation_pin.py)"
       if [[ "$verified" != "$pin" ]]; then
         echo "ERROR verified automation pin ($verified) differs from the pin this recipe would fetch ($pin)" >&2
         exit 2

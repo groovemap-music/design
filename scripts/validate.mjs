@@ -553,7 +553,7 @@ function checkWorkflow() {
     "coverage-files: coverage/lcov.info",
     // Caller-owned job: it must not run inside the reusable workflow, whose pinned code could skip it.
     "  automation-pin:\n    name: Automation pin\n    runs-on: ubuntu-24.04\n    permissions:\n      contents: read\n",
-    "        run: python3 -I -B scripts/verify_automation_pin.py .github/workflows/*.yml\n",
+    "        run: python3 -I -B scripts/verify_automation_pin.py\n",
   ]) requireCondition(workflow.includes(marker), `CI contract marker is missing: ${marker}`);
   for (const forbidden of ["github.actor", "dependabot[bot]", "pull_request_target", "secrets: inherit", "if:"]) {
     requireCondition(!workflow.toLowerCase().includes(forbidden.toLowerCase()), `CI must not contain an actor-specific or broad-credential path: ${forbidden}`);
