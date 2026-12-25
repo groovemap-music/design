@@ -119,6 +119,10 @@ report can be reproduced; none of it is part of what this repository ships.
   records a NO-GO with the measurement blocked on access rights: no coverage or precision was
   measured. It keeps the planned sample, proposed thresholds, and what would unblock the run, and
   rests on the [acquisition and reuse boundaries](spikes/gm-design-epff-cover-art-archive-rights.md).
+- [MusicBrainz tags onto the Discogs genre and style tree](spikes/mb-tag-mapping/README.md)
+  records the GO for an offline, human-reviewed lookup, received from the MusicBrainz graph
+  enricher with its harness, response captures, results and tests. It produced
+  [`taxonomy/mb-tag-genre/`](../taxonomy/mb-tag-genre/README.md). The gate skips it.
 - [Spotify coverage and identity fit](spikes/gm-design-ck64-spotify-fit.md) records the
   measurement as BLOCKED on access rights (NO-GO): nothing was measured. It keeps the proposed
   sample and thresholds and what would unblock a run, and rests on the
