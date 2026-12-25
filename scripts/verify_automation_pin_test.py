@@ -1,10 +1,12 @@
 # SPDX-License-Identifier: MIT
 import os
 import sys
+import tempfile
 import unittest
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from verify_automation_pin import PinError, parse_pins, verify  # noqa: E402
+from verify_automation_pin import PinError, load_workflows, parse_pins, verify, workflow_files  # noqa: E402
 
 SHA = "8e00573c94eac5e4f9a5cad6b989b51f6572fde5"
 OTHER = "dbf22ed83d486e9484fc8c6385c7c3e5995700e4"
@@ -70,6 +72,67 @@ class VerifyPin(unittest.TestCase):
         ):
             with self.assertRaises(PinError):
                 parse_pins(bad)
+
+
+
+class DiscoverWorkflows(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self._tmp.name)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def write(self, name, text="name: other\n"):
+        (self.dir / name).write_bytes(text.encode("utf-8"))
+
+    def load(self, **kwargs):
+        return load_workflows(directory=self.dir, **kwargs)
+
+    def test_yaml_pin_is_collected_and_verified(self):
+        self.write("ci.yml", "name: ci\n")
+        self.write("reusable.yaml", "jobs:\n" + WF)
+        self.assertEqual([p.name for p in workflow_files(self.dir)], ["ci.yml", "reusable.yaml"])
+        self.assertEqual(parse_pins(self.load()), (SHA, "v0.1.0"))
+
+    def test_suffix_is_case_insensitive(self):
+        self.write("OTHER.YAML")
+        self.write("Upper.Yml")
+        self.write("notes.txt")
+        self.assertEqual([p.name for p in workflow_files(self.dir)], ["OTHER.YAML", "Upper.Yml"])
+
+    def test_unreadable_pin_in_upper_case_yaml_fails(self):
+        self.write("ci.yml", WF)
+        self.write("reusable.YAML", WF.replace("uses:", '"uses":'))
+        with self.assertRaises(PinError):
+            parse_pins(self.load())
+
+    def test_bare_cr_in_a_file_is_refused(self):
+        (self.dir / "ci.yml").write_bytes((WF + "    name: x\r").encode("utf-8"))
+        with self.assertRaisesRegex(PinError, "bare carriage return"):
+            self.load()
+
+    def test_yml_only_directory_still_passes(self):
+        self.write("ci.yml", WF)
+        self.assertEqual(parse_pins(self.load()), (SHA, "v0.1.0"))
+
+    def test_extra_paths_add_to_discovered_set(self):
+        self.write("ci.yml", WF)
+        extra = self.dir / "extra.yaml"
+        extra.write_text(WF.replace(SHA, OTHER), encoding="utf-8")
+        with self.assertRaisesRegex(PinError, "found 2"):
+            parse_pins(self.load(extra_paths=[extra]))
+
+    def test_symlink_named_like_a_workflow_fails(self):
+        target = self.dir / "real.txt"
+        target.write_text(WF, encoding="utf-8")
+        os.symlink(target, self.dir / "linked.yml")
+        with self.assertRaisesRegex(PinError, "regular file"):
+            workflow_files(self.dir)
+
+    def test_empty_directory_fails(self):
+        with self.assertRaisesRegex(PinError, "no workflow files"):
+            self.load()
 
 
 if __name__ == "__main__":
