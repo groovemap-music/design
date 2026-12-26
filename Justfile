@@ -14,34 +14,13 @@ setup:
 # Run the complete credential-free local and CI boundary.
 check: lint test policy-check links catalog taxonomy identity events identifiers company-roles brand license-check audit secret-scan build install-check && (hygiene "--base" "origin/main")
 
-# Statically validate executable source and the repository recipe contract.
+# Statically validate every tracked source file (the list comes from git ls-files, see scripts/source-files.mjs).
 lint:
-    {{tool}} node --check brand/font.mjs
-    {{tool}} node --check brand/mark.mjs
-    {{tool}} node --check brand/render.mjs
-    {{tool}} node --check scripts/brand-font.test.mjs
-    {{tool}} node --check scripts/brand-tokens.mjs
-    {{tool}} node --check scripts/brand-tokens.test.mjs
-    {{tool}} node --check scripts/build.mjs
-    {{tool}} node --check scripts/check-governance.mjs
-    {{tool}} node --check scripts/check-recipes.mjs
-    {{tool}} node --check scripts/check-recipes.test.mjs
-    {{tool}} node --check scripts/genre-tree.mjs
-    {{tool}} node --check scripts/genre-tree.test.mjs
-    {{tool}} node --check scripts/mb-tag-drift.mjs
-    {{tool}} node --check scripts/mb-tag-drift.test.mjs
-    {{tool}} node --check scripts/mb-tag-genre.mjs
-    {{tool}} node --check scripts/mb-tag-genre.test.mjs
-    {{tool}} node --check scripts/mb-tag-review.mjs
-    {{tool}} node --check scripts/mb-tag-review.test.mjs
-    {{tool}} node --check taxonomy/mb-tag-genre/review/core.js
-    {{tool}} node --check scripts/media-mapper.mjs
-    {{tool}} node --check scripts/publication-readiness.mjs
-    {{tool}} node --check scripts/tooling.mjs
-    {{tool}} node --check scripts/validate.mjs
-    {{tool}} node --check scripts/validate.test.mjs
-    {{tool}} node --check scripts/validation-policy.mjs
-    bash -n scripts/check-secrets.sh
+    {{tool}} node scripts/lint.mjs
+
+# Rewrite scripts/required-files.txt from git ls-files and the pattern groups; commit the diff as a reviewed change.
+sync-required-files:
+    {{tool}} node scripts/sync-required-files.mjs
 
 test:
     {{tool}} node --test scripts/*.test.mjs
@@ -57,9 +36,10 @@ policy-check:
     {{tool}} node scripts/check-recipes.mjs
     {{tool}} node scripts/validate.mjs --policy
 
-# Verify local Markdown references without contacting remote services.
+# Verify local Markdown references, and that the READMEs index every ADR, spike, and top-level directory.
 links:
     {{tool}} node scripts/validate.mjs --links
+    {{tool}} node scripts/validate.mjs --index
 
 # Validate the public repository catalog and its closed schema.
 catalog:
@@ -68,6 +48,7 @@ catalog:
 # Validate the canonical media taxonomy, its schemas, and the conformance fixtures.
 taxonomy:
     {{tool}} node scripts/validate.mjs --taxonomy
+    {{tool}} node scripts/lookup-status.mjs
 
 # Serve the mb-tag-genre review page on localhost (no network calls; Ctrl-C stops it), or open it as a file.
 tag-review:
@@ -107,15 +88,23 @@ company-roles:
 brand:
     {{tool}} node brand/render.mjs --check
     {{tool}} node scripts/validate.mjs --assets
+    {{tool}} node scripts/brand-consumers.mjs --check
 
 # Regenerate brand assets after changing canonical sources.
 brand-render:
     {{tool}} node brand/render.mjs
 
+# Re-read each brand consumer's pin from local checkouts (fetch them first) and regenerate the guide's table.
+# just brand-consumers --checkouts <directory holding each consumer's checkout> [--ref origin/main]
+brand-consumers *flags:
+    {{tool}} node scripts/brand-consumers.mjs --refresh {{flags}}
+
 license-check:
     {{tool}} node scripts/validate.mjs --license
 
-# The repository has no package-manager dependencies; fail if that changes without an audit policy.
+# The repository root's tools have zero third-party dependencies; fail if that changes without an audit policy.
+# Also list every manifest, lockfile and Dockerfile under docs/spikes/ as archived evidence outside the gate
+# (not linted, tested or dependency-monitored), and fail if one appears anywhere else in the tracked tree.
 audit:
     {{tool}} node scripts/validate.mjs --dependencies
 

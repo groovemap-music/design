@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 
+import { posix } from "node:path";
+
 import { mapFixtureInput } from "./media-mapper.mjs";
 
 const REQUIRED_REPOSITORY_FIELDS = [
@@ -42,6 +44,10 @@ const EXPECTED_REPOSITORIES = [
   "python-libraries",
 ];
 const PRIVATE_REPOSITORIES = new Set(["infra", "planning-archive"]);
+export const EXPECTED_REPOSITORY_COUNT = EXPECTED_REPOSITORIES.length;
+// Current-state documents whose prose states how many repositories the catalog holds. Dated audits
+// and sealed verification records describe the catalog as it stood then and are not listed here.
+export const REPOSITORY_COUNT_DOCUMENTS = ["README.md", "PUBLICATION.md", "catalog/README.md"];
 const EXPOSURE_PATTERNS = [
   ["host-local-path", /(?:\/Users\/|\/var\/folders\/|[A-Z]:\\Users\\)/],
   ["private-ip-url", /https?:\/\/(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/],
@@ -69,6 +75,21 @@ export function validateActionReference(reference) {
   return /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_./-]+)?@[a-f0-9]{40}$/.test(reference)
     ? null
     : `external action reference is not pinned to a full commit: ${reference}`;
+}
+
+const AUTOMATION_WORKFLOW = "groovemap-music/automation/.github/workflows/reusable-ci.yml";
+
+// The automation pin must read `@<full 40-char sha> # vX.Y.Z`, the form Dependabot moves.
+// Returns null when valid, otherwise a message.
+export function validateAutomationPin(line) {
+  const match = /^\s*(?:-\s+)?uses:\s+(\S+)(?:\s+#\s*(\S.*?))?\s*$/.exec(line);
+  if (!match) return "CI must contain a uses: line for the automation workflow";
+  const [, reference, comment] = match;
+  const at = reference.indexOf("@");
+  if (reference.slice(0, at) !== AUTOMATION_WORKFLOW) return `CI must call ${AUTOMATION_WORKFLOW}`;
+  if (!/^[a-f0-9]{40}$/.test(reference.slice(at + 1))) return "CI must pin the automation workflow to a full 40-character commit";
+  if (!/^v\d+\.\d+\.\d+$/.test(comment ?? "")) return "CI automation pin must carry a release comment such as '# v0.1.0'";
+  return null;
 }
 
 export function findExposureIssues(content) {
@@ -176,6 +197,271 @@ export function validateCanonicalCatalog(catalog) {
     errors.push("mcp-server is client-run and must not be catalogued as deployed by deployment");
   }
   return errors;
+}
+
+// The catalog edge from a repository that vendors a Design vocabulary, and the edge Design records back.
+export const VENDORS_VOCABULARY_EDGE = "vendors-vocabulary-from";
+export const PROVIDES_VOCABULARY_EDGE = "provides-vocabulary-to";
+
+// A backticked list of repository names: `a`, `b`, and `c` (a line break may fall between any two words).
+const REPOSITORY_LIST = String.raw`((?:\x60[^\x60\n]+\x60(?:,?\s+and\s+|,\s+)?)+)`;
+const VENDORING_STATEMENTS = [
+  ["vendoring rule", new RegExp(String.raw`vendored verbatim, byte for byte, into\s+(?:every repository [^\x60.]*?, beginning with\s+)?${REPOSITORY_LIST}`)],
+  ["promotion record", new RegExp(String.raw`The source records? in\s+${REPOSITORY_LIST}`)],
+];
+
+function backtickedNames(list) {
+  return [...list.matchAll(/`([^`]+)`/g)].map((match) => match[1]);
+}
+
+// The repositories a vocabulary README says vendor it: its vendoring rule and its promotion record must name the
+// same set. Returns { consumers, errors }.
+export function readmeVocabularyConsumers(markdown, source) {
+  const errors = [];
+  const statements = VENDORING_STATEMENTS.map(([label, pattern]) => {
+    const match = pattern.exec(markdown);
+    if (!match) errors.push(`${source}: the ${label} names no vendoring repository the check can read`);
+    return [label, match ? sorted(backtickedNames(match[1])) : null];
+  });
+  const [[, rule], [, record]] = statements;
+  if (rule && record && !sameValues(rule, record)) {
+    errors.push(`${source}: the vendoring rule names ${rule.join(", ")} but the promotion record names ${record.join(", ")}`);
+  }
+  return { consumers: sorted(new Set([...(rule ?? []), ...(record ?? [])])), errors };
+}
+
+// The "Vendored by" column of the CHANGELOG.md contract index, keyed by contract name.
+export function changelogVocabularyConsumers(markdown) {
+  const consumers = {};
+  for (const match of markdown.matchAll(/^\| `([a-z0-9-]+)` \| \[[^\]]*\]\([^)]*\) \| ([^|\n]*) \|$/gm)) {
+    consumers[match[1]] = sorted(backtickedNames(match[2]));
+  }
+  return consumers;
+}
+
+// Every repository a vocabulary README names as vendoring it must carry a vendors-vocabulary-from edge to design,
+// and design a provides-vocabulary-to edge back; an edge no README backs is stale. `readmes` maps each vendored
+// family name to { source, markdown }. `changelog`, when given, is CHANGELOG.md, whose contract index must agree.
+export function validateVocabularyConsumerEdges(catalog, readmes, changelog) {
+  const errors = [];
+  const repositories = catalog?.repositories ?? [];
+  const names = new Set(repositories.map((repository) => repository.name));
+  const consumersByFamily = {};
+  for (const [family, { source, markdown }] of Object.entries(readmes)) {
+    const result = readmeVocabularyConsumers(markdown, source);
+    errors.push(...result.errors);
+    consumersByFamily[family] = result.consumers;
+  }
+  if (changelog !== undefined) {
+    const index = changelogVocabularyConsumers(changelog);
+    for (const [family, consumers] of Object.entries(consumersByFamily)) {
+      if (!(family in index)) errors.push(`CHANGELOG.md: the contract index has no row for ${family}`);
+      else if (!sameValues(index[family], consumers)) {
+        errors.push(`CHANGELOG.md: the ${family} contract index names ${index[family].join(", ")} but ${readmes[family].source} names ${consumers.join(", ")}`);
+      }
+    }
+  }
+  const consumers = new Set(Object.values(consumersByFamily).flat());
+  const relationshipsOf = (name) => repositories.find((repository) => repository.name === name)?.relationships ?? [];
+  const hasEdge = (from, to, kind) => relationshipsOf(from).some((relationship) => relationship.repository === to && relationship.kind === kind);
+  for (const consumer of sorted(consumers)) {
+    const vendored = Object.keys(consumersByFamily).filter((family) => consumersByFamily[family].includes(consumer));
+    const families = `the ${vendored.join(", ")} ${vendored.length === 1 ? "vocabulary" : "vocabularies"}`;
+    if (!names.has(consumer)) {
+      errors.push(`${families} README names ${consumer} as vendoring it, but the catalog has no such repository`);
+      continue;
+    }
+    if (!hasEdge(consumer, "design", VENDORS_VOCABULARY_EDGE)) {
+      errors.push(`${consumer} vendors ${families} but has no ${VENDORS_VOCABULARY_EDGE} design relationship`);
+    }
+    if (!hasEdge("design", consumer, PROVIDES_VOCABULARY_EDGE)) {
+      errors.push(`design has no ${PROVIDES_VOCABULARY_EDGE} ${consumer} relationship, though ${consumer} vendors ${families}`);
+    }
+  }
+  for (const repository of repositories) {
+    for (const relationship of repository.relationships ?? []) {
+      if (relationship.kind === VENDORS_VOCABULARY_EDGE && (relationship.repository !== "design" || !consumers.has(repository.name))) {
+        errors.push(`${repository.name} has a ${VENDORS_VOCABULARY_EDGE} ${relationship.repository} relationship that no Design vocabulary README backs`);
+      }
+      if (relationship.kind === PROVIDES_VOCABULARY_EDGE && (repository.name !== "design" || !consumers.has(relationship.repository))) {
+        errors.push(`${repository.name} has a ${PROVIDES_VOCABULARY_EDGE} ${relationship.repository} relationship that no Design vocabulary README backs`);
+      }
+    }
+  }
+  return errors;
+}
+
+// The catalog language each tracked file is written in, by extension (or by name for extensionless files). A
+// template is written in the language it renders (banner.svg.tmpl is SVG). Files that are not written in a
+// language (binary assets, digest lists, lockfiles, licence and notice text, ignore rules) map to null. A file
+// type in neither table fails the check, so a new type cannot be added without deciding what it is.
+const LANGUAGE_BY_EXTENSION = {
+  ".css": "CSS",
+  ".cypher": "Cypher",
+  ".html": "HTML",
+  ".js": "JavaScript",
+  ".json": "JSON",
+  ".jsonl": "JSON",
+  ".md": "Markdown",
+  ".mjs": "JavaScript",
+  ".py": "Python",
+  ".sh": "Shell",
+  ".sql": "SQL",
+  ".svg": "SVG",
+  ".toml": "TOML",
+  ".tsv": "TSV",
+  ".webmanifest": "JSON",
+  ".xml": "XML",
+  ".yaml": "YAML",
+  ".yml": "YAML",
+};
+const LANGUAGE_BY_NAME = { Dockerfile: "Dockerfile", Justfile: "Just" };
+const NON_LANGUAGE_EXTENSIONS = new Set([".ico", ".lock", ".png", ".sha256", ".ttf", ".txt"]);
+const NON_LANGUAGE_NAMES = new Set([".gitignore", "LICENSE", "NOTICE"]);
+
+// Returns a language name, null for a file written in no language, or undefined for an unclassified file type.
+export function trackedFileLanguage(path) {
+  const name = path.split("/").pop();
+  if (name in LANGUAGE_BY_NAME) return LANGUAGE_BY_NAME[name];
+  if (NON_LANGUAGE_NAMES.has(name)) return null;
+  const rendered = name.endsWith(".tmpl") ? name.slice(0, -".tmpl".length) : name;
+  const dot = rendered.lastIndexOf(".");
+  const extension = dot > 0 ? rendered.slice(dot) : "";
+  if (extension in LANGUAGE_BY_EXTENSION) return LANGUAGE_BY_EXTENSION[extension];
+  if (NON_LANGUAGE_EXTENSIONS.has(extension)) return null;
+  return undefined;
+}
+
+// The release unit design's catalog entry must list for each taxonomy/<family>/ directory.
+export const TAXONOMY_RELEASE_UNITS = {
+  "company-roles": "canonical company-role vocabulary",
+  events: "canonical event vocabulary",
+  identifiers: "canonical identifier vocabulary",
+  identity: "canonical identity vocabulary",
+  "mb-tag-genre": "MusicBrainz tag-to-genre lookup",
+  media: "canonical media taxonomy",
+};
+
+// design's own catalog entry must describe this repository: its languages are exactly the languages of its tracked
+// files, and its release units name every taxonomy family it publishes. `paths` are tracked paths relative to the
+// repository root, with forward slashes.
+export function validateDesignCatalogEntry(catalog, paths) {
+  const errors = [];
+  const design = (catalog?.repositories ?? []).find((repository) => repository.name === "design");
+  if (!design) return ["catalog has no design entry"];
+  const tracked = new Map();
+  for (const path of paths) {
+    const language = trackedFileLanguage(path);
+    if (language === undefined) errors.push(`${path}: no catalog language is decided for this file type; classify it in scripts/validation-policy.mjs`);
+    else if (language !== null && !tracked.has(language)) tracked.set(language, path);
+  }
+  const listed = design.languages ?? [];
+  for (const [language, path] of [...tracked].sort(([left], [right]) => left.localeCompare(right))) {
+    if (!listed.includes(language)) errors.push(`design's catalog languages omit ${language}, which ${path} is written in`);
+  }
+  for (const language of listed) {
+    if (!tracked.has(language)) errors.push(`design's catalog languages list ${language}, but no tracked file is written in it`);
+  }
+  if (JSON.stringify(listed) !== JSON.stringify(sorted(listed))) errors.push("design's catalog languages must be sorted");
+  const families = new Set(paths.filter((path) => path.startsWith("taxonomy/") && path.split("/").length > 2).map((path) => path.split("/")[1]));
+  for (const family of sorted(families)) {
+    const unit = TAXONOMY_RELEASE_UNITS[family];
+    if (unit === undefined) errors.push(`taxonomy/${family}/ has no design release unit; add it to TAXONOMY_RELEASE_UNITS and the catalog`);
+    else if (!(design.release_units ?? []).includes(unit)) errors.push(`design's catalog release units omit "${unit}" (taxonomy/${family}/)`);
+  }
+  for (const family of Object.keys(TAXONOMY_RELEASE_UNITS)) {
+    if (!families.has(family)) errors.push(`TAXONOMY_RELEASE_UNITS names taxonomy/${family}/, which holds no tracked file`);
+  }
+  return errors;
+}
+
+// The SPDX id a LICENSE file grants: its own `SPDX-License-Identifier:` header when present, otherwise the licence
+// named by its title text. Returns null when the text is not a licence this check recognises.
+export function detectLicenseId(text) {
+  const header = /^\s*(?:\/\/|#|\/\*)?\s*SPDX-License-Identifier:\s*([A-Za-z0-9.+-]+)/m.exec(text);
+  if (header) return header[1];
+  const head = text.slice(0, 600);
+  if (/^\s*MIT License\b/i.test(head)) return "MIT";
+  if (/GNU AFFERO GENERAL PUBLIC LICENSE/i.test(head) && /Version 3/i.test(head)) return "AGPL-3.0-only";
+  if (/Apache License/i.test(head) && /Version 2\.0/i.test(head)) return "Apache-2.0";
+  return null;
+}
+
+// The repositories ADR 0003 licenses together, and the SPDX id it names, read from the ADR's decision sentence
+// ("`a`, `b`, and `c` are licensed under `ID`") so the check follows the ADR, not a copy of it.
+export function parseCopyleftRepositories(adrText) {
+  const match = /((?:`[a-z0-9._-]+`(?:,\s+and\s+|,\s+|\s+and\s+)?)+)\s+are\s+licensed\s+under\s+`([A-Za-z0-9.+-]+)`/.exec(adrText);
+  if (!match) return null;
+  return { license: match[2], repositories: [...match[1].matchAll(/`([^`]+)`/g)].map((entry) => entry[1]) };
+}
+
+// Catalog licence data must agree with its sources: design's own entry with this repository's LICENSE, and every
+// repository ADR 0003 names with the licence the ADR decides plus an available commercial licence.
+export function validateCatalogLicenses(catalog, licenseText, adrText) {
+  const errors = [];
+  const entries = catalog?.repositories ?? [];
+  const design = entries.find((repository) => repository.name === "design");
+  const actual = detectLicenseId(licenseText);
+  if (actual === null) errors.push("LICENSE names no licence the check recognises; add an SPDX-License-Identifier header or extend detectLicenseId");
+  else if (!design) errors.push("catalog has no design entry");
+  else if (design.license !== actual) errors.push(`design's catalog license is ${design.license}, but its LICENSE grants ${actual}`);
+  const decision = parseCopyleftRepositories(adrText);
+  if (decision === null) return [...errors, "ADR 0003 names no repositories licensed under an SPDX id; the check cannot read its decision sentence"];
+  for (const name of decision.repositories) {
+    const repository = entries.find((candidate) => candidate.name === name);
+    if (!repository) errors.push(`ADR 0003 licenses ${name}, which the catalog does not list`);
+    else {
+      if (repository.license !== decision.license) errors.push(`${name}'s catalog license is ${repository.license}, but ADR 0003 decides ${decision.license}`);
+      if (repository.commercial_license_available !== true) errors.push(`${name}'s catalog must set commercial_license_available to true (ADR 0003)`);
+    }
+  }
+  return errors;
+}
+
+const UNIT_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
+  "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
+const TENS_WORDS = ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+const COUNT_TOKEN = String.raw`\d+|(?:${TENS_WORDS.join("|")})(?:-(?:${UNIT_WORDS.slice(1, 10).join("|")}))?|${UNIT_WORDS.join("|")}`;
+// A count is a standalone number (not the tail of a date such as 2020-12 or a version, and not a
+// zero-padded ADR number such as 0001) followed by "public" / "private", by "[organization]
+// repository/repositories", or by "are/is public/private". Hyphens and line breaks may separate the
+// words: "19-public/2-private", "21-repository", "21\nrepositories".
+const REPOSITORY_COUNT_CLAIM = new RegExp(
+  String.raw`(?<![\w.-])(?!0\d)(${COUNT_TOKEN})(?:[-\s]+(public|private)\b|[-\s]+(?:organization[-\s]+)?repositor(?:y|ies)\b|\s+(?:are|is)\s+(public|private)\b)`,
+  "gi",
+);
+
+function parseCount(token) {
+  const word = token.toLowerCase();
+  if (/^\d+$/.test(word)) return Number(word);
+  if (UNIT_WORDS.includes(word)) return UNIT_WORDS.indexOf(word);
+  const [tens, unit] = word.split("-");
+  return (TENS_WORDS.indexOf(tens) + 2) * 10 + (unit ? UNIT_WORDS.indexOf(unit) : 0);
+}
+
+export function findRepositoryCountClaims(markdown) {
+  return [...markdown.matchAll(REPOSITORY_COUNT_CLAIM)].map((match) => ({
+    line: markdown.slice(0, match.index).split("\n").length,
+    text: match[0].replace(/\s+/g, " "),
+    kind: (match[2] ?? match[3] ?? "total").toLowerCase(),
+    count: parseCount(match[1]),
+  }));
+}
+
+// Every repository count stated in current-state prose must equal the canonical catalog's count.
+export function validateRepositoryCountClaims(markdown, catalog, source) {
+  const repositories = catalog?.repositories ?? [];
+  const actual = {
+    total: repositories.length,
+    public: repositories.filter((repository) => repository.publication_status === "public").length,
+    private: repositories.filter((repository) => repository.publication_status === "private").length,
+  };
+  return findRepositoryCountClaims(markdown)
+    .filter((claim) => claim.count !== actual[claim.kind])
+    .map((claim) => {
+      const subject = claim.kind === "total" ? "repositories" : `${claim.kind} repositories`;
+      return `${source}:${claim.line}: "${claim.text}" states ${claim.count} ${subject}; the catalog holds ${actual[claim.kind]}`;
+    });
 }
 
 const ADDITION_FIELDS = ["basis", "evidence_roots", "maintained_mermaid", "name", "reviewed_on", "revision", "tree", "verdict"];
@@ -1072,29 +1358,9 @@ const IDENTITY_SOURCES = ["catalog", "user", "inference"];
 const ALIAS_COLUMNS = ["provider", "external_id", "entity_kind", "native_id", "valid_from", "valid_to", "confidence", "source", "asserted_at"];
 const ALIAS_UNIQUE_ON = ["provider", "entity_kind", "external_id"];
 
-const EVENT_TYPES_V1 = [
-  "search.query",
-  "search.result_impression",
-  "recommendation.shown",
-  "recommendation.opened",
-  "recommendation.saved",
-  "recommendation.dismissed",
-  "recommendation.hidden",
-  "fit.shown",
-  "fit.opened",
-  "fit.saved",
-  "fit.dismissed",
-  "fit.hidden",
-  "collection.item_added",
-  "collection.item_removed",
-  "collection.item_updated",
-  "wantlist.item_added",
-  "wantlist.item_removed",
-  "consent.granted",
-  "consent.revoked",
-  "account.export_requested",
-  "account.erasure_requested",
-];
+// ADR 0010 closes the naming rule, not the set of event types: adding a surface or a type is additive within version 1.
+// The set is declared once, in taxonomy/events/v1/event-types.json, and every rule below is derived from it. The
+// reviewed copy that makes a rename or a removal visible is the golden table in scripts/vocabulary-golden.test.mjs.
 const EVENT_NOUNS_OF_RECORD = ["query", "result_impression"];
 const CONSENT_PURPOSES = ["product_analytics", "model_training"];
 const EVENT_ENVELOPE_COLUMNS = [
@@ -1177,6 +1443,15 @@ export function validateIdentityVocabulary(vocabulary) {
   return errors;
 }
 
+function openObjectSchemas(node, path) {
+  if (Array.isArray(node)) return node.flatMap((item, index) => openObjectSchemas(item, `${path}/${index}`));
+  if (!node || typeof node !== "object") return [];
+  const types = [node.type].flat();
+  const isObject = types.includes("object") || ["properties", "patternProperties", "additionalProperties"].some((key) => Object.hasOwn(node, key));
+  const own = isObject && node.additionalProperties !== false ? [[path, node]] : [];
+  return [...own, ...Object.entries(node).flatMap(([key, value]) => openObjectSchemas(value, `${path}/${key}`))];
+}
+
 export function validateEventVocabulary(vocabulary) {
   const errors = [];
   if (vocabulary?.vocabulary_version !== "1") errors.push("the event-type vocabulary must declare vocabulary_version 1");
@@ -1192,8 +1467,14 @@ export function validateEventVocabulary(vocabulary) {
 
   const surfaces = (vocabulary?.surfaces ?? []).map((surface) => surface.id);
   const types = vocabulary?.event_types ?? [];
-  if (!sameSequence(types.map((type) => type.id), EVENT_TYPES_V1)) {
-    errors.push("event types must be the closed ADR 0010 version 1 set in declaration order");
+  for (const [kind, ids] of [["surface", surfaces], ["event type", types.map((type) => type.id)]]) {
+    for (const id of new Set(ids.filter((value, index) => ids.indexOf(value) !== index))) errors.push(`${kind} ${id} is declared more than once`);
+  }
+  // Types are grouped by surface, in the order the surfaces are declared, so a new type goes after the other types of
+  // its surface and the envelope enumeration that mirrors this order reads the same way.
+  const surfaceOrder = types.map((type) => surfaces.indexOf(type.surface)).filter((index) => index >= 0);
+  if (surfaceOrder.some((index, position) => position > 0 && index < surfaceOrder[position - 1])) {
+    errors.push("event types must be grouped by surface in the order the surfaces are declared");
   }
   const irregular = new Set(rule.irregular_past_tense ?? []);
   const nouns = new Set(rule.nouns_of_record ?? []);
@@ -1214,6 +1495,11 @@ export function validateEventVocabulary(vocabulary) {
     const name = reference.startsWith("#/$defs/") ? reference.slice("#/$defs/".length) : "";
     if (!Object.hasOwn(definitions, name)) errors.push(`event type ${type.id} names a payload schema that is not defined: ${reference}`);
     if (!Number.isInteger(type.schema_version) || type.schema_version < 1) errors.push(`event type ${type.id} must carry a payload schema version`);
+  }
+  // Every object a payload schema declares is closed: an undeclared field is rejected on the wire, so loosening one
+  // is a contract change, not an edit that validates.
+  for (const [path, schema] of openObjectSchemas(definitions, "#/$defs")) {
+    errors.push(`${path} must declare additionalProperties: false (found ${JSON.stringify(schema.additionalProperties ?? null)})`);
   }
   for (const word of irregular) {
     if (!usedIrregular.has(word)) errors.push(`the naming rule declares an unused irregular past tense: ${word}`);
@@ -1345,7 +1631,7 @@ const REQUIRED_COMPANY_FIXTURES = [
   "discogs-no-companies",
   "discogs-malformed-entries",
 ];
-const ALIAS_KEY_SEPARATOR = " ";
+const ALIAS_KEY_SEPARATOR = "\u0000";
 
 function compareByCodePoint(left, right) {
   const leftPoints = Array.from(left);
@@ -1672,6 +1958,45 @@ export function validateCompanyFixtureSet(vocabulary, fixtures) {
   const covered = new Set(fixtures.flatMap((fixture) => fixture.expected?.role_categories ?? []));
   for (const category of COMPANY_ROLE_CATEGORIES) {
     if (!covered.has(category)) errors.push(`role category has no conformance fixture: ${category}`);
+  }
+  return errors;
+}
+
+// A docs index entry counts only as a Markdown link target, so prose that names a file does not satisfy it.
+function linkedPaths(markdown, fromDirectory) {
+  const targets = new Set();
+  for (const raw of extractLinks(markdown)) {
+    const link = raw.replace(/^<|>$/g, "").split("#", 1)[0];
+    if (!link || /^(?:[a-z][a-z0-9+.-]*:|\/)/i.test(link)) continue;
+    targets.add(posix.normalize(posix.join(fromDirectory, decodeURIComponent(link))));
+  }
+  return targets;
+}
+
+// Every ADR and spike must be reachable from docs/README.md, and every top-level directory must own a row
+// in README.md's "What lives here" table. Deleting an index line or a row must fail `just check`.
+export function validateDocumentationIndex({ docsReadme, readme, adrFiles, spikeDirectories, topLevelDirectories }) {
+  const errors = [];
+  const docsLinks = linkedPaths(docsReadme, "docs");
+  for (const file of adrFiles) {
+    if (!docsLinks.has(`docs/adr/${file}`)) errors.push(`docs/README.md does not link docs/adr/${file}`);
+  }
+  for (const directory of spikeDirectories) {
+    const prefix = `docs/spikes/${directory}`;
+    // A spike directory holds the code behind a report, written as docs/spikes/<directory>-<title>.md.
+    const linked = [...docsLinks].some((target) => target === prefix || target.startsWith(`${prefix}/`) || target.startsWith(`${prefix}-`));
+    if (!linked) errors.push(`docs/README.md does not link docs/spikes/${directory}/`);
+  }
+  const section = readme.split(/^## What lives here\s*$/m)[1]?.split(/^## /m)[0];
+  if (section === undefined) return [...errors, "README.md has no 'What lives here' section"];
+  const rowPaths = section
+    .split("\n")
+    .filter((line) => line.startsWith("|"))
+    .flatMap((line) => [...line.split("|")[1].matchAll(/`([^`]+)`/g)].map((match) => match[1]));
+  for (const directory of topLevelDirectories) {
+    if (!rowPaths.some((path) => path === `${directory}/` || path.startsWith(`${directory}/`))) {
+      errors.push(`README.md's 'What lives here' table has no row for ${directory}/`);
+    }
   }
   return errors;
 }

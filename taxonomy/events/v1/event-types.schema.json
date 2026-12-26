@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://groovemap.music/schemas/event-types-v1.json",
   "title": "GrooveMap first-party event-type vocabulary",
-  "description": "The closed version 1 event-type vocabulary, its surfaces, and the inline payload schemas each type names (ADR 0010).",
+  "description": "The shape of the version 1 event-type vocabulary, its surfaces, and the inline payload schemas each type names (ADR 0010). Which surfaces and types exist is declared once, in event-types.json: adding one is additive within version 1 and leaves this schema unchanged.",
   "x-license": "MIT",
   "type": "object",
   "additionalProperties": false,
@@ -30,8 +30,7 @@
     },
     "surfaces": {
       "type": "array",
-      "minItems": 7,
-      "maxItems": 7,
+      "minItems": 1,
       "uniqueItems": true,
       "items": {
         "type": "object",
@@ -46,8 +45,7 @@
     },
     "event_types": {
       "type": "array",
-      "minItems": 21,
-      "maxItems": 21,
+      "minItems": 1,
       "uniqueItems": true,
       "items": {
         "type": "object",
@@ -71,32 +69,8 @@
     }
   },
   "$defs": {
-    "surfaceId": { "enum": ["search", "recommendation", "fit", "collection", "wantlist", "consent", "account"] },
-    "eventTypeId": {
-      "enum": [
-        "search.query",
-        "search.result_impression",
-        "recommendation.shown",
-        "recommendation.opened",
-        "recommendation.saved",
-        "recommendation.dismissed",
-        "recommendation.hidden",
-        "fit.shown",
-        "fit.opened",
-        "fit.saved",
-        "fit.dismissed",
-        "fit.hidden",
-        "collection.item_added",
-        "collection.item_removed",
-        "collection.item_updated",
-        "wantlist.item_added",
-        "wantlist.item_removed",
-        "consent.granted",
-        "consent.revoked",
-        "account.export_requested",
-        "account.erasure_requested"
-      ]
-    },
+    "surfaceId": { "$ref": "#/$defs/word" },
+    "eventTypeId": { "type": "string", "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$" },
     "word": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
     "wordList": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/word" } }
   }

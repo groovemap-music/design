@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Validate producer catalog fixtures in a matching Python consumer environment."""
 
 from __future__ import annotations

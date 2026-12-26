@@ -26,7 +26,7 @@ maintained current state.
 - [ADR 0017: Broker metrics come from rabbitmq_prometheus](adr/0017-broker-metrics-from-rabbitmq-prometheus.md)
 - [ADR 0018: The operations console is one authenticated, data-driven shell](adr/0018-operations-console-single-shell.md) records the authenticated single shell, the `catalog-api` session boundary, VictoriaMetrics history with 90-day retention, and retirement of the PostgreSQL metrics tables. The Overview uses an entity by consumer matrix as its primary view, with run progress and an ETA headline as a secondary view, and the flow diagram is not adopted.
 - [ADR 0019: Placement and evidence boundaries for metadata and collection prototypes](adr/0019-metadata-and-collection-prototype-boundaries.md) places eight bounded prototypes on existing owners and surfaces, separates catalog, owner, and operator evidence, and keeps production candidate generation and launch separately gated.
-- [ADR 0020: MusicBrainz tag to Discogs genre and style lookup (mb-tag-genre/v1)](adr/0020-mb-tag-genre-lookup.md) records a reviewed, versioned offline lookup from MusicBrainz tags to the Discogs genre and style tree: string match first, then two pinned model proposals, with every model-proposed genre reviewed by a person and no model call outside an offline batch.
+- [ADR 0020: MusicBrainz tag to Discogs genre and style lookup (mb-tag-genre/v1)](adr/0020-mb-tag-genre-lookup.md) records a reviewed, versioned offline lookup from MusicBrainz tags to the Discogs genre and style tree: string match first, then two pinned model proposals, with every model-proposed genre reviewed by a person and no model call outside an offline batch. The v1 lookup is a draft until that review is done (see [the top README](../README.md)).
 - [ADR 0021: No Apple Music ingestion (NO-GO)](adr/0021-apple-music-ingestion-no-go.md) records
   that the public terms reviewed do not permit Apple Music as catalog enrichment, that its
   incremental value is unmeasured, the written permission that would reopen the provider, and the
@@ -56,6 +56,9 @@ maintained current state.
 - [Strata program rollout](programs/strata.md) tracks delivery of ADR 0016 across repositories: the M1 to M6 molecules, the order, the cross-repository handoffs, and the first-deployment checks.
 
 ## Design spikes
+
+Spike code under `docs/spikes/` is archived evidence: it is not linted, tested or dependency-monitored, and `just audit` lists its manifests, lockfiles and Dockerfiles without auditing them. Each spike keeps the code and pinned environment its measurement ran with, so the
+report can be reproduced; none of it is part of what this repository ships.
 
 - [SecondHandSongs coverage and identity fit](spikes/gm-design-kbki-secondhandsongs-fit.md)
   records the measurement as blocked on access rights (NO-GO, nothing sampled), with the
@@ -112,11 +115,14 @@ maintained current state.
   records the maintainer's GO on a 3D WebGL renderer for concept A.
 - [Non-Latin candidate recall with a realistic candidate pool](spikes/gm-design-e0b.1-nonlatin-identity.md)
   records the narrow, uneven GO, reported as exact artist and label aggregates against the bar.
-
 - [Cover Art Archive coverage and identity fit](spikes/gm-design-1hm4-cover-art-archive-fit.md)
   records a NO-GO with the measurement blocked on access rights: no coverage or precision was
   measured. It keeps the planned sample, proposed thresholds, and what would unblock the run, and
   rests on the [acquisition and reuse boundaries](spikes/gm-design-epff-cover-art-archive-rights.md).
+- [MusicBrainz tags onto the Discogs genre and style tree](spikes/mb-tag-mapping/README.md)
+  records the GO for an offline, human-reviewed lookup, received from the MusicBrainz graph
+  enricher with its harness, response captures, results and tests. It produced
+  [`taxonomy/mb-tag-genre/`](../taxonomy/mb-tag-genre/README.md). The gate skips it.
 - [Spotify coverage and identity fit](spikes/gm-design-ck64-spotify-fit.md) records the
   measurement as BLOCKED on access rights (NO-GO): nothing was measured. It keeps the proposed
   sample and thresholds and what would unblock a run, and rests on the
@@ -136,6 +142,9 @@ maintained current state.
   records the measurement as BLOCKED on access rights (verdict NO-GO, sample size zero), with the
   proposed thresholds, the unexecuted sample design, and what would unblock a run. It is not a
   coverage finding.
+- [UPC-A and EAN-13 forms of one GTIN: measurement code](spikes/gm-design-ey3.1/README.md)
+  documents the throwaway script and inputs behind the measurement in ADR 0011's second
+  2026-09-25 amendment. It has no report of its own: the aggregate counts live in the ADR.
 
 ## Verification reports
 

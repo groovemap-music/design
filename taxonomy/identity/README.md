@@ -28,6 +28,10 @@ shasum -a 256 taxonomy/identity/v1/identity-vocabulary.json
 
 `just publication-readiness` prints the same digest as `identity_vocabulary_sha256` next to the catalog and media digests, so consumers can pin a reviewed commit and its vocabularies together.
 
+## Contract manifest
+
+The vocabulary digest alone does not cover what consumers vendor: they also vendor its schema. [`v1/contract.sha256`](v1/contract.sha256) lists the SHA-256 of every file in `v1/`, and its own SHA-256 is the contract digest, which `just publication-readiness` prints as `identity_contract_sha256`. A consumer pins the contract digest in its source record next to the vocabulary digest and checks its vendored copies against the manifest; `shasum -a 256 -c contract.sha256` run inside a copy of the `v1/` directory does the same check. [`CHANGELOG.md`](../../CHANGELOG.md) has one line per contract change, with the new contract digest and who must re-vendor.
+
 ## Current promotion record
 
 The canonical v1 bytes have SHA-256
@@ -39,6 +43,10 @@ planned.
 Consumer source records are promotion provenance; each consumer remains responsible for
 reviewing and validating its vendored copy.
 
+[`taxonomy/vocabularies.sha256`](../vocabularies.sha256) holds the reviewed SHA-256 of this vocabulary and its schema. `just identity` fails when the bytes on disk, that record, and the digest in this promotion record disagree.
+
 ## Changing the vocabulary
 
-Adding an entity kind, a provider, or an alias source is an additive vocabulary change followed by re-vendoring; it is never a code change in a consumer. Renaming or removing an id, or changing what a column means, is a breaking change and requires a new `vocabulary_version` directory. Contraction of the provider-keyed columns is not a vocabulary change at all: ADR 0009 leaves it to its own decision and its own persistence contract version.
+Adding an entity kind, a provider, or an alias source is an additive vocabulary change followed by re-vendoring; it is never a code change in a consumer. Renaming or removing an id, or changing what a column means, is a breaking change and requires a new `vocabulary_version` directory. Contraction of the provider-keyed columns is not a vocabulary change at all: ADR 0009 leaves it to its own decision and its own persistence contract version. A change to the vocabulary or one of its schemas carries three more edits in the same reviewed diff: the golden table in [`scripts/vocabulary-golden.test.mjs`](../../scripts/vocabulary-golden.test.mjs) for every key whose target moved or appeared, the new digest in [`taxonomy/vocabularies.sha256`](../vocabularies.sha256), and the promotion record above, which names the new digest and says which consumers still pin the previous one until they re-vendor.
+
+Any change to a file in `v1/`, also regenerates [`v1/contract.sha256`](v1/contract.sha256) with `mise exec -- node scripts/contract-manifests.mjs --write` and adds a line to [`CHANGELOG.md`](../../CHANGELOG.md) that names the new contract digest and every repository that must re-vendor. `just identity` fails until both are in the same reviewed diff.

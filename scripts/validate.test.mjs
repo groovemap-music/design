@@ -9,21 +9,34 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 import {
+  EXPECTED_REPOSITORY_COUNT,
+  REPOSITORY_COUNT_DOCUMENTS,
   extractLinks,
   findExposureIssues,
+  findRepositoryCountClaims,
   validateActionReference,
+  validateAutomationPin,
+  detectLicenseId,
+  parseCopyleftRepositories,
   validateCanonicalCatalog,
   validateCatalogContract,
+  validateCatalogLicenses,
+  validateDocumentationIndex,
+  validateDesignCatalogEntry,
   validateFixtureSet,
   validateOrganizationVerification,
   validatePortfolioEffectiveness,
   validateRepositoryAdditions,
+  validateRepositoryCountClaims,
   validateRepowiseDefectRisk,
   validateSharedDeliveryRollout,
   validateTargetedDefectAudit,
   validateTelemetryDecision,
+  validateVocabularyConsumerEdges,
+  trackedFileLanguage,
+  readmeVocabularyConsumers,
 } from "./validation-policy.mjs";
-import { trackedFiles, validateAutomationPin, validateCatalogContract as validateCatalogContractEntry } from "./validate.mjs";
+import { trackedFiles, validateCatalogContract as validateCatalogContractEntry } from "./validate.mjs";
 
 import schema from "../catalog/repositories.schema.json" with { type: "json" };
 import fixture from "../fixtures/catalog-valid.json" with { type: "json" };
@@ -72,6 +85,19 @@ test("validateActionReference requires an immutable external revision", () => {
   assert.match(validateActionReference("owner/repo/action@main"), /full commit/);
 });
 
+test("validateAutomationPin accepts a Dependabot-style bump and refuses unversioned pins", () => {
+  const workflow = "groovemap-music/automation/.github/workflows/reusable-ci.yml";
+  const sha = "8e00573c94eac5e4f9a5cad6b989b51f6572fde5";
+  const bumped = "0123456789abcdef0123456789abcdef01234567";
+  assert.equal(validateAutomationPin(`    uses: ${workflow}@${sha} # v0.1.0`), null);
+  assert.equal(validateAutomationPin(`    uses: ${workflow}@${bumped} # v0.2.3`), null);
+  assert.match(validateAutomationPin(`    uses: ${workflow}@${sha}`), /release comment/);
+  assert.match(validateAutomationPin(`    uses: ${workflow}@${sha} # main`), /release comment/);
+  assert.match(validateAutomationPin(`    uses: ${workflow}@8e00573 # v0.1.0`), /full 40-character/);
+  assert.match(validateAutomationPin(`    uses: ${workflow}@main # v0.1.0`), /full 40-character/);
+  assert.match(validateAutomationPin(`    uses: other/repo/.github/workflows/x.yml@${sha} # v0.1.0`), /must call/);
+});
+
 test("findExposureIssues detects private-boundary material without storing it", () => {
   assert.deepEqual(findExposureIssues(["/", "Users", "/operator/file"].join("")), ["host-local-path"]);
   assert.deepEqual(findExposureIssues("ordinary public design text"), []);
@@ -85,13 +111,14 @@ test("validation input is the tracked publishable source tree", () => {
 });
 
 test("publication handoff implementation is local and non-mutating", () => {
+  const handoff = readFileSync(resolve(root, "scripts/publication-handoff.mjs"), "utf8");
   const script = readFileSync(resolve(root, "scripts/publication-readiness.mjs"), "utf8");
-  assert.match(script, /publication_action_performed: false/);
-  assert.match(script, /catalog_schema_version: catalog\.schema_version/);
-  assert.match(script, /catalog_source_repositories: catalogSourceRepositories/);
+  assert.match(handoff, /publication_action_performed: false/);
+  assert.match(handoff, /catalog_schema_version: catalog\.schema_version/);
+  assert.match(handoff, /catalog_source_repositories: CATALOG_SOURCE_REPOSITORIES/);
   assert.match(script, /git\("status", "--porcelain"/);
   for (const forbidden of ["gh ", "tofu ", "git push", "visibility", "fetch(", "https.request"]) {
-    assert.equal(script.includes(forbidden), false, `publication handoff contains forbidden operation: ${forbidden}`);
+    assert.equal(`${handoff}${script}`.includes(forbidden), false, `publication handoff contains forbidden operation: ${forbidden}`);
   }
 });
 
@@ -129,6 +156,50 @@ test("canonical catalog contains the exact repository set and decided deployment
   assert.equal(mcpServer.relationships.some((relationship) => relationship.repository === "deployment"), false);
 });
 
+test("repository counts stated in current-state prose match the catalog", () => {
+  assert.equal(EXPECTED_REPOSITORY_COUNT, catalog.repositories.length);
+  for (const document of REPOSITORY_COUNT_DOCUMENTS) {
+    const markdown = readFileSync(resolve(root, document), "utf8");
+    assert.ok(findRepositoryCountClaims(markdown).length > 0, `${document} states no repository count the check can see`);
+    assert.deepEqual(validateRepositoryCountClaims(markdown, catalog, document), []);
+  }
+});
+
+test("repository count check rejects the stale prose that predated the postgres addition", () => {
+  const stale = [
+    "the public map of all 21 organization repositories: 19 public repositories plus the private `infra`",
+    "The current 19-public/2-private visibility state is established.",
+    "map of GrooveMap's\n21 repositories. As of 2026-09-12, 19 are public and the `infra`",
+    "That gate verifies local links, the canonical 21-repository catalog and its closed schema.",
+  ].join("\n");
+  const errors = validateRepositoryCountClaims(stale, catalog, "stale.md");
+  assert.deepEqual(errors, [
+    'stale.md:1: "21 organization repositories" states 21 repositories; the catalog holds 22',
+    'stale.md:1: "19 public" states 19 public repositories; the catalog holds 20',
+    'stale.md:2: "19-public" states 19 public repositories; the catalog holds 20',
+    'stale.md:4: "21 repositories" states 21 repositories; the catalog holds 22',
+    'stale.md:4: "19 are public" states 19 public repositories; the catalog holds 20',
+    'stale.md:5: "21-repository" states 21 repositories; the catalog holds 22',
+  ]);
+  assert.match(validateRepositoryCountClaims("all 99 organization repositories", catalog, "README.md").join("\n"), /states 99 repositories; the catalog holds 22/);
+  assert.match(validateRepositoryCountClaims("Twenty-one repositories, nineteen are public", catalog, "x.md").join("\n"), /states 21 repositories.*\n.*states 19 public/);
+});
+
+test("repository count check follows the catalog rather than a fixed number", () => {
+  const promoted = structuredClone(catalog);
+  promoted.repositories.find((repository) => repository.name === "planning-archive").publication_status = "public";
+  assert.deepEqual(validateRepositoryCountClaims("22 repositories: 21 public and 1 private", promoted, "x.md"), []);
+  assert.equal(validateRepositoryCountClaims("The current 20-public/2-private state", promoted, "x.md").length, 2);
+});
+
+test("repository count claims ignore dates, versions, and ADR numbers", () => {
+  assert.deepEqual(findRepositoryCountClaims("JSON Schema 2020-12 public catalog, v1.2 public, ADR 0001-repository-ownership, someone repository"), []);
+  assert.deepEqual(findRepositoryCountClaims("Two private and\ntwenty-two\nrepositories"), [
+    { line: 1, text: "Two private", kind: "private", count: 2 },
+    { line: 2, text: "twenty-two repositories", kind: "total", count: 22 },
+  ]);
+});
+
 test("canonical catalog rejects stale publication state and cross-source producer coordination", () => {
   const stalePublication = structuredClone(catalog);
   stalePublication.repositories.find((repository) => repository.name === "design").publication_status = "preparing";
@@ -140,6 +211,114 @@ test("canonical catalog rejects stale publication state and cross-source produce
     kind: "coordinates-after",
   });
   assert.match(validateCanonicalCatalog(coordinatedSources).join("\n"), /musicbrainz-ingestion must remain independent/);
+});
+
+const vocabularyReadmes = Object.fromEntries(
+  VENDORED_VOCABULARIES.map((family) => [family.name, { source: family.readme, markdown: readFileSync(resolve(root, family.readme), "utf8") }]),
+);
+const changelog = readFileSync(resolve(root, "CHANGELOG.md"), "utf8");
+const trackedPaths = trackedFiles().map((path) => path.slice(root.length + 1).split("\\").join("/"));
+const repositoryIn = (document, name) => document.repositories.find((repository) => repository.name === name);
+const withoutVocabularyEdges = (document) => {
+  const copy = structuredClone(document);
+  for (const repository of copy.repositories) {
+    repository.relationships = repository.relationships.filter(
+      (relationship) => !["vendors-vocabulary-from", "provides-vocabulary-to"].includes(relationship.kind),
+    );
+  }
+  return copy;
+};
+
+test("every repository a vocabulary README names as vendoring it has a catalog edge to design", () => {
+  assert.deepEqual(validateVocabularyConsumerEdges(catalog, vocabularyReadmes, changelog), []);
+  assert.deepEqual(readmeVocabularyConsumers(vocabularyReadmes.media.markdown, "media").consumers, ["discogs-ingestion", "musicbrainz-ingestion", "python-libraries"]);
+  assert.deepEqual(readmeVocabularyConsumers(vocabularyReadmes["company-roles"].markdown, "company-roles").consumers, ["discogs-ingestion", "python-libraries"]);
+  assert.deepEqual(readmeVocabularyConsumers(vocabularyReadmes.events.markdown, "events").consumers, ["python-libraries"]);
+  for (const consumer of ["discogs-ingestion", "musicbrainz-ingestion", "python-libraries"]) {
+    assert.ok(repositoryIn(catalog, consumer).relationships.some((edge) => edge.repository === "design" && edge.kind === "vendors-vocabulary-from"));
+  }
+});
+
+test("vocabulary edge check fails on the catalog as it stood before the edges", () => {
+  const errors = validateVocabularyConsumerEdges(withoutVocabularyEdges(catalog), vocabularyReadmes, changelog).join("\n");
+  for (const consumer of ["discogs-ingestion", "musicbrainz-ingestion", "python-libraries"]) {
+    assert.match(errors, new RegExp(`${consumer} vendors the .* but has no vendors-vocabulary-from design relationship`));
+    assert.match(errors, new RegExp(`design has no provides-vocabulary-to ${consumer} relationship`));
+  }
+});
+
+test("vocabulary edge check follows the READMEs: a new consumer needs an edge and a stale edge fails", () => {
+  const added = structuredClone(vocabularyReadmes);
+  added.identity.markdown = added.identity.markdown
+    .replace("into `python-libraries`, whose", "into `python-libraries` and `catalog-api`, whose")
+    .replace("The source record in `python-libraries`", "The source records in `python-libraries` and `catalog-api`");
+  const addedErrors = validateVocabularyConsumerEdges(catalog, added).join("\n");
+  assert.match(addedErrors, /catalog-api vendors the identity vocabulary but has no vendors-vocabulary-from design relationship/);
+
+  const stale = structuredClone(catalog);
+  repositoryIn(stale, "analytics-engine").relationships.push({ repository: "design", kind: "vendors-vocabulary-from" });
+  assert.match(
+    validateVocabularyConsumerEdges(stale, vocabularyReadmes).join("\n"),
+    /analytics-engine has a vendors-vocabulary-from design relationship that no Design vocabulary README backs/,
+  );
+
+  const unknown = structuredClone(vocabularyReadmes);
+  unknown.media.markdown = unknown.media.markdown.replaceAll("`python-libraries`", "`python-library`");
+  assert.match(validateVocabularyConsumerEdges(catalog, unknown).join("\n"), /names python-library as vendoring it, but the catalog has no such repository/);
+});
+
+test("a vocabulary README's vendoring rule, promotion record, and the CHANGELOG index must agree", () => {
+  const disagreeing = structuredClone(vocabularyReadmes);
+  disagreeing["company-roles"].markdown = disagreeing["company-roles"].markdown.replace(
+    "The source records in `discogs-ingestion` and `python-libraries`",
+    "The source records in `discogs-ingestion`, `musicbrainz-ingestion`, and `python-libraries`",
+  );
+  assert.match(
+    validateVocabularyConsumerEdges(catalog, disagreeing).join("\n"),
+    /company-roles\/README.md: the vendoring rule names discogs-ingestion, python-libraries but the promotion record names discogs-ingestion, musicbrainz-ingestion, python-libraries/,
+  );
+  const reworded = structuredClone(vocabularyReadmes);
+  reworded.media.markdown = reworded.media.markdown.replace("vendored verbatim, byte for byte, into", "copied into");
+  assert.match(validateVocabularyConsumerEdges(catalog, reworded).join("\n"), /media\/README.md: the vendoring rule names no vendoring repository the check can read/);
+  const staleIndex = changelog.replace("| `identity` | [`taxonomy/identity/v1/contract.sha256`](taxonomy/identity/v1/contract.sha256) | `python-libraries` |",
+    "| `identity` | [`taxonomy/identity/v1/contract.sha256`](taxonomy/identity/v1/contract.sha256) | `catalog-api`, `python-libraries` |");
+  assert.notEqual(staleIndex, changelog);
+  assert.match(validateVocabularyConsumerEdges(catalog, vocabularyReadmes, staleIndex).join("\n"), /the identity contract index names catalog-api, python-libraries/);
+});
+
+test("design's catalog entry matches the repository's tracked file types and taxonomy families", () => {
+  assert.deepEqual(validateDesignCatalogEntry(catalog, trackedPaths), []);
+  const before = structuredClone(catalog);
+  Object.assign(repositoryIn(before, "design"), {
+    languages: ["CSS", "JavaScript", "JSON", "SVG"],
+    release_units: ["brand asset package", "canonical media taxonomy", "public architecture documentation"],
+  });
+  const errors = validateDesignCatalogEntry(before, trackedPaths).join("\n");
+  assert.match(errors, /design's catalog languages omit Python, which .*\.py is written in/);
+  assert.match(errors, /design's catalog languages omit HTML, which .*\.html is written in/);
+  assert.match(errors, /design's catalog languages omit Shell/);
+  for (const unit of ["canonical identity vocabulary", "canonical event vocabulary", "canonical identifier vocabulary", "canonical company-role vocabulary", "MusicBrainz tag-to-genre lookup"]) {
+    assert.ok(errors.includes(`design's catalog release units omit "${unit}"`), unit);
+  }
+
+  const extra = structuredClone(catalog);
+  repositoryIn(extra, "design").languages = [...repositoryIn(extra, "design").languages, "Rust"].sort((left, right) => left.localeCompare(right));
+  assert.match(validateDesignCatalogEntry(extra, trackedPaths).join("\n"), /design's catalog languages list Rust, but no tracked file is written in it/);
+  assert.match(validateDesignCatalogEntry(catalog, [...trackedPaths, "scripts/new.rs"]).join("\n"), /scripts\/new\.rs: no catalog language is decided for this file type/);
+  assert.match(validateDesignCatalogEntry(catalog, [...trackedPaths, "taxonomy/genres/README.md"]).join("\n"), /taxonomy\/genres\/ has no design release unit/);
+});
+
+test("tracked file languages follow the extension, the rendered type of a template, and known names", () => {
+  assert.equal(trackedFileLanguage("brand/templates/banner.svg.tmpl"), "SVG");
+  assert.equal(trackedFileLanguage("scripts/validate.mjs"), "JavaScript");
+  assert.equal(trackedFileLanguage("docs/spikes/gm-design-chw.1/Dockerfile"), "Dockerfile");
+  assert.equal(trackedFileLanguage("Justfile"), "Just");
+  assert.equal(trackedFileLanguage(".mise.toml"), "TOML");
+  assert.equal(trackedFileLanguage("brand/assets/site.webmanifest"), "JSON");
+  assert.equal(trackedFileLanguage(".gitignore"), null);
+  assert.equal(trackedFileLanguage("brand/assets/mark.png"), null);
+  assert.equal(trackedFileLanguage("mise.lock"), null);
+  assert.equal(trackedFileLanguage("tool.rs"), undefined);
 });
 
 test("organization verification pins the final repository and diagram evidence", () => {
@@ -589,9 +768,8 @@ test("sortedUnique orders lists by Unicode code point, not UTF-16 code unit", ()
 });
 
 test("publication handoff carries the media taxonomy digest", () => {
-  const script = readFileSync(resolve(root, "scripts/publication-readiness.mjs"), "utf8");
-  assert.match(script, /media_taxonomy_sha256: createHash\("sha256"\)/);
-  assert.match(script, /media_taxonomy_version: taxonomy\.taxonomy_version/);
+  const script = readFileSync(resolve(root, "scripts/publication-handoff.mjs"), "utf8");
+  assert.match(script, /entry\("media_taxonomy", "taxonomy\/media\/v1\/media-taxonomy\.json"/);
 });
 
 import {
@@ -659,40 +837,69 @@ test("identity vocabulary rejects a reopened closed set and a closed alias inter
   assert.match(validateIdentityVocabulary(closedInterval).join("\n"), /open alias interval must leave valid_to unset/);
 });
 
-test("event vocabulary carries the closed ADR 0010 version 1 types in order", () => {
+test("event vocabulary declares each surface and type once, grouped by surface, each with its payload", () => {
   assert.deepEqual(validateEventVocabulary(eventVocabulary), []);
-  assert.equal(eventVocabulary.event_types.length, 21);
-  assert.deepEqual(
-    eventVocabulary.event_types.map((type) => type.id),
-    [
-      "search.query",
-      "search.result_impression",
-      "recommendation.shown",
-      "recommendation.opened",
-      "recommendation.saved",
-      "recommendation.dismissed",
-      "recommendation.hidden",
-      "fit.shown",
-      "fit.opened",
-      "fit.saved",
-      "fit.dismissed",
-      "fit.hidden",
-      "collection.item_added",
-      "collection.item_removed",
-      "collection.item_updated",
-      "wantlist.item_added",
-      "wantlist.item_removed",
-      "consent.granted",
-      "consent.revoked",
-      "account.export_requested",
-      "account.erasure_requested",
-    ],
-  );
+  const ids = eventVocabulary.event_types.map((type) => type.id);
+  assert.equal(new Set(ids).size, ids.length);
   assert.deepEqual(eventVocabulary.consent_purposes, ["product_analytics", "model_training"]);
   for (const type of eventVocabulary.event_types) {
     assert.equal(type.id, `${type.surface}.${type.verb}`);
     assert.ok(type.payload_schema.slice("#/$defs/".length) in eventVocabulary.$defs);
   }
+  const accepted = validateDocument("taxonomy/events/v1/event-types.schema.json", eventVocabulary);
+  assert.equal(accepted.status, 0, `${accepted.stdout}${accepted.stderr}`);
+});
+
+// ADR 0010 closes the naming rule, not the set: a new verb on a surface, or a new surface, is additive within
+// version 1. Neither the vocabulary's schema nor its rules may hold a second copy of the set that a new type outgrows.
+// The ids here are deliberately unlike any real type, so a real addition never collides with them.
+function withNewSearchType(vocabulary) {
+  const grown = structuredClone(vocabulary);
+  const after = grown.event_types.findLastIndex((type) => type.surface === "search") + 1;
+  grown.event_types.splice(after, 0, {
+    id: "search.example_refined",
+    surface: "search",
+    verb: "example_refined",
+    schema_version: 1,
+    description: "A synthetic type proving that a new verb is additive.",
+    payload_schema: "#/$defs/example_refined",
+  });
+  grown.$defs.example_refined = {
+    type: "object",
+    additionalProperties: false,
+    required: ["request_id"],
+    properties: { request_id: { $ref: "#/$defs/uuid" } },
+  };
+  return grown;
+}
+
+test("a new event type or surface under the naming rule is additive within version 1", () => {
+  const newVerb = withNewSearchType(eventVocabulary);
+  assert.deepEqual(validateEventVocabulary(newVerb), []);
+  const verbResult = validateDocument("taxonomy/events/v1/event-types.schema.json", newVerb);
+  assert.equal(verbResult.status, 0, `the vocabulary schema rejects a new type:\n${verbResult.stdout}${verbResult.stderr}`);
+
+  const newSurface = structuredClone(newVerb);
+  newSurface.surfaces.push({ id: "example_surface", label: "Example", description: "A synthetic surface proving that a new surface is additive." });
+  newSurface.event_types.push({ ...newVerb.event_types.find((type) => type.id === "search.example_refined"), id: "example_surface.opened", surface: "example_surface", verb: "opened" });
+  assert.deepEqual(validateEventVocabulary(newSurface), []);
+  const surfaceResult = validateDocument("taxonomy/events/v1/event-types.schema.json", newSurface);
+  assert.equal(surfaceResult.status, 0, `the vocabulary schema rejects a new surface:\n${surfaceResult.stdout}${surfaceResult.stderr}`);
+});
+
+test("event vocabulary rejects a type or surface declared twice, and types out of surface order", () => {
+  const duplicateType = structuredClone(eventVocabulary);
+  duplicateType.event_types.splice(1, 0, { ...duplicateType.event_types[0], description: "The same id again." });
+  assert.match(validateEventVocabulary(duplicateType).join("\n"), /event type search\.query is declared more than once/);
+
+  const duplicateSurface = structuredClone(eventVocabulary);
+  duplicateSurface.surfaces.push({ ...duplicateSurface.surfaces[0], label: "Search again" });
+  assert.match(validateEventVocabulary(duplicateSurface).join("\n"), /surface search is declared more than once/);
+
+  const appended = withNewSearchType(eventVocabulary);
+  const added = appended.event_types.splice(appended.event_types.findIndex((type) => type.id === "search.example_refined"), 1);
+  appended.event_types.push(...added);
+  assert.match(validateEventVocabulary(appended).join("\n"), /grouped by surface in the order the surfaces are declared/);
 });
 
 test("event vocabulary enforces the past-tense naming rule and its closed exceptions", () => {
@@ -721,9 +928,9 @@ test("event vocabulary enforces the past-tense naming rule and its closed except
   assert.match(validateEventVocabulary(danglingPayload).join("\n"), /payload schema that is not defined/);
 
   const undeclaredSurface = structuredClone(eventVocabulary);
-  undeclaredSurface.event_types[0].surface = "browse";
+  undeclaredSurface.event_types[0].surface = "undeclared_surface";
   const undeclaredErrors = validateEventVocabulary(undeclaredSurface).join("\n");
-  assert.match(undeclaredErrors, /undeclared surface: browse/);
+  assert.match(undeclaredErrors, /undeclared surface: undeclared_surface/);
 });
 
 test("both envelopes declare every ADR 0010 column and stay tied to the vocabulary", () => {
@@ -753,7 +960,10 @@ test("both envelopes declare every ADR 0010 column and stay tied to the vocabula
 test("event fixtures cover every type, both envelopes, and the required rejections", () => {
   assert.deepEqual(validateEventFixtureSet(eventVocabulary, eventFixtures), []);
   const valid = eventFixtures.filter((entry) => entry.valid);
-  assert.equal(new Set(valid.filter((entry) => entry.envelope === "event").map((entry) => entry.document.event_type)).size, 21);
+  assert.equal(
+    new Set(valid.filter((entry) => entry.envelope === "event").map((entry) => entry.document.event_type)).size,
+    eventVocabulary.event_types.length,
+  );
   assert.ok(valid.some((entry) => entry.envelope === "impression"));
 
   const missingRejection = eventFixtures.filter((entry) => entry.rejection !== "unknown-event-type");
@@ -790,13 +1000,6 @@ test("the identity and events capabilities run as standalone validation modes", 
     assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
     assert.match(result.stdout, marker);
   }
-});
-
-test("publication handoff carries the identity and event vocabulary digests", () => {
-  const script = readFileSync(resolve(root, "scripts/publication-readiness.mjs"), "utf8");
-  assert.match(script, /identity_vocabulary_sha256: createHash\("sha256"\)/);
-  assert.match(script, /event_types_sha256: createHash\("sha256"\)/);
-  assert.match(script, /event_type_count: eventTypes\.event_types\.length/);
 });
 
 import {
@@ -933,12 +1136,165 @@ test("the identifier and company-role capabilities run as standalone validation 
   }
 });
 
-test("publication handoff carries the identifier and company-role vocabulary digests", () => {
-  const script = readFileSync(resolve(root, "scripts/publication-readiness.mjs"), "utf8");
-  assert.match(script, /identifier_types_sha256: createHash\("sha256"\)/);
-  assert.match(script, /company_roles_sha256: createHash\("sha256"\)/);
-  assert.match(script, /identifier_type_count: identifierTypes\.identifier_types\.length/);
-  assert.match(script, /company_role_category_count: companyRoles\.role_categories\.length/);
+import { sha256 } from "./tooling.mjs";
+import {
+  VENDORED_VOCABULARIES,
+  VOCABULARY_MANIFEST,
+  collectVocabularyInputs,
+  parseDigestManifest,
+  readPromotionRecord,
+  validateVocabularyDigests,
+  vocabularyFiles,
+} from "./vocabulary-digests.mjs";
+
+// The inputs the gate reads from this checkout, with one file's bytes edited in place as a reviewer would see it in a
+// diff. The edit must change the text, or the scenario proves nothing.
+function editedInputs(path, pattern, replacement) {
+  const inputs = collectVocabularyInputs(root);
+  const before = readFileSync(resolve(root, path), "utf8");
+  const after = before.replace(pattern, replacement);
+  assert.notEqual(after, before, `the scenario edit did not apply to ${path}`);
+  inputs.digests[path] = sha256(after);
+  return { inputs, after };
+}
+
+function manifestWith(inputs, path, digest) {
+  return inputs.manifest.replace(new RegExp(`^[a-f0-9]{64}(  ${path.replaceAll(".", "\\.")})$`, "m"), `${digest}$1`);
+}
+
+test("the reviewed vocabulary manifest covers every vendored v1 vocabulary and schema, and matches this checkout", () => {
+  const inputs = collectVocabularyInputs(root);
+  assert.deepEqual(validateVocabularyDigests(inputs), []);
+  const { entries, errors } = parseDigestManifest(inputs.manifest);
+  assert.deepEqual(errors, []);
+  assert.deepEqual([...entries.keys()].sort(), VENDORED_VOCABULARIES.flatMap(vocabularyFiles).sort());
+  assert.deepEqual(Object.keys(inputs.digests).sort(), [...entries.keys()].sort(), "every v1 JSON file on disk is a reviewed vendored file");
+  for (const family of VENDORED_VOCABULARIES) {
+    assert.equal(readPromotionRecord(inputs.readmes[family.readme]), entries.get(vocabularyFiles(family)[0]), family.readme);
+  }
+});
+
+test("re-routing a vocabulary value fails the gate until the reviewed digest and promotion record change with it", () => {
+  for (const [name, path, pattern, replacement] of [
+    ["media", "taxonomy/media/v1/media-taxonomy.json", /("10\\" Shellac": \{\s*"medium": )"shellac_10"/, '$1"tape_cassette"'],
+    ["media", "taxonomy/media/v1/media-taxonomy.json", /("4-Track Cartridge": \{\s*"medium": )"tape_4_track"/, '$1"digital_file"'],
+    ["company-roles", "taxonomy/company-roles/v1/company-roles.json", /("Funded By": )"other"/, '$1"rights"'],
+    ["events", "taxonomy/events/v1/event-types.json", /("search_query": \{\s*"type": "object",\s*"additionalProperties": )false/, "$1true"],
+  ]) {
+    const { inputs } = editedInputs(path, pattern, replacement);
+    const errors = validateVocabularyDigests(inputs, [name]).join("\n");
+    assert.match(errors, new RegExp(`${path.replaceAll(".", "\\.")} differs from its reviewed digest in taxonomy/vocabularies\\.sha256`), `${path}: ${replacement}`);
+
+    // Recording the new digest in the manifest alone still fails: the README promotion record must agree.
+    const reviewedOnly = { ...inputs, manifest: manifestWith(inputs, path, inputs.digests[path]) };
+    assert.match(validateVocabularyDigests(reviewedOnly, [name]).join("\n"), /promotion record names [a-f0-9]{64} as the canonical v1 bytes, but the reviewed digest/);
+  }
+});
+
+test("adding an upstream description leaves the README promotion record stale, and the gate says so", () => {
+  const path = "taxonomy/media/v1/media-taxonomy.json";
+  const { inputs } = editedInputs(path, /("descriptions": \{\n)/, '$1      "13\\"": {\n        "target": "size_inches",\n        "value": 13\n      },\n');
+  assert.match(validateVocabularyDigests(inputs, ["media"]).join("\n"), /media-taxonomy\.json differs from its reviewed digest/);
+  const reviewed = { ...inputs, manifest: manifestWith(inputs, path, inputs.digests[path]) };
+  assert.match(validateVocabularyDigests(reviewed, ["media"]).join("\n"), /taxonomy\/media\/README\.md promotion record names 73677c6e/);
+  const promoted = {
+    ...reviewed,
+    readmes: { ...reviewed.readmes, "taxonomy/media/README.md": reviewed.readmes["taxonomy/media/README.md"].replace(/73677c6e[a-f0-9]{56}/, inputs.digests[path]) },
+  };
+  assert.deepEqual(validateVocabularyDigests(promoted, ["media"]), [], "a vocabulary edit with its digest and promotion record reviewed together passes");
+});
+
+test("a hand-edited or missing README promotion record fails the gate", () => {
+  const inputs = collectVocabularyInputs(root);
+  for (const family of VENDORED_VOCABULARIES) {
+    const readme = inputs.readmes[family.readme];
+    const zeroed = { ...inputs, readmes: { ...inputs.readmes, [family.readme]: readme.replace(readPromotionRecord(readme), "0".repeat(64)) } };
+    assert.match(validateVocabularyDigests(zeroed, [family.name]).join("\n"), new RegExp(`promotion record names 0{64}`), family.readme);
+    const removed = { ...inputs, readmes: { ...inputs.readmes, [family.readme]: readme.replace("## Current promotion record", "## Promotion notes") } };
+    assert.match(validateVocabularyDigests(removed, [family.name]).join("\n"), /has no "Current promotion record"/, family.readme);
+  }
+});
+
+test("the manifest must be complete, sorted, well formed, and limited to vendored files", () => {
+  const inputs = collectVocabularyInputs(root);
+  const lines = inputs.manifest.trimEnd().split("\n");
+  const run = (manifest, extra = {}) => validateVocabularyDigests({ ...inputs, manifest, ...extra }).join("\n");
+  assert.match(run(`${lines.slice(1).join("\n")}\n`), /company-block\.schema\.json has no reviewed digest/);
+  assert.match(run(`${[lines[1], lines[0], ...lines.slice(2)].join("\n")}\n`), /entries must be sorted by path/);
+  assert.match(run(`${[lines[0], ...lines].join("\n")}\n`), /lists taxonomy\/company-roles\/v1\/company-block\.schema\.json more than once/);
+  assert.match(run(lines.join("\n")), /must end with a newline/);
+  assert.match(run(`${lines.join("\n")}\nnot a digest line\n`), /invalid entry/);
+  assert.match(run(`${lines.join("\n")}\n${"a".repeat(64)}  taxonomy/mb-tag-genre/v1/x.json\n`), /not a vendored v1 vocabulary or schema/);
+  assert.match(run(""), new RegExp(`${VOCABULARY_MANIFEST.replaceAll(".", "\\.")} is empty`));
+  const unreviewed = { digests: { ...inputs.digests, "taxonomy/events/v1/payload-extra.schema.json": "b".repeat(64) } };
+  assert.match(run(inputs.manifest, unreviewed), /payload-extra\.schema\.json is a v1 events file with no reviewed digest/);
+  const deleted = { digests: { ...inputs.digests } };
+  delete deleted.digests["taxonomy/identity/v1/identity-vocabulary.schema.json"];
+  assert.match(run(inputs.manifest, deleted), /identity-vocabulary\.schema\.json is missing/);
+});
+
+test("event payload schemas stay closed: loosening one is rejected by the vocabulary itself", () => {
+  const loosened = structuredClone(eventVocabulary);
+  loosened.$defs.search_query.additionalProperties = true;
+  assert.match(validateEventVocabulary(loosened).join("\n"), /#\/\$defs\/search_query must declare additionalProperties: false \(found true\)/);
+
+  const unstated = structuredClone(eventVocabulary);
+  delete unstated.$defs.consent_change.additionalProperties;
+  assert.match(validateEventVocabulary(unstated).join("\n"), /#\/\$defs\/consent_change must declare additionalProperties: false \(found null\)/);
+
+  const nested = structuredClone(eventVocabulary);
+  nested.$defs.search_query.properties.context = { type: "object", properties: { locale: { type: "string" } } };
+  assert.match(validateEventVocabulary(nested).join("\n"), /#\/\$defs\/search_query\/properties\/context must declare additionalProperties: false/);
+});
+
+test("each vocabulary capability checks its reviewed digests as a standalone validation mode", () => {
+  for (const [mode, name] of [["--taxonomy", "media"], ["--identity", "identity"], ["--events", "events"], ["--identifiers", "identifiers"], ["--company-roles", "company-roles"]]) {
+    const result = spawnSync(process.execPath, ["scripts/validate.mjs", mode], { cwd: root, encoding: "utf8" });
+    assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
+    assert.match(result.stdout, new RegExp(`${name} vocabulary and schema file\\(s\\) against taxonomy/vocabularies\\.sha256`));
+  }
+});
+
+test("catalog licenses follow this repository's LICENSE and ADR 0003", () => {
+  const licenseText = readFileSync(resolve(root, "LICENSE"), "utf8");
+  const adrText = readFileSync(resolve(root, "docs/adr/0003-agpl-commercial-licensing.md"), "utf8");
+  assert.deepEqual(validateCatalogLicenses(catalog, licenseText, adrText), []);
+  assert.deepEqual(parseCopyleftRepositories(adrText), {
+    license: "AGPL-3.0-only",
+    repositories: ["analytics-engine", "catalog-api", "graph-explorer", "operations-console"],
+  });
+
+  const wrongDesign = structuredClone(catalog);
+  repositoryIn(wrongDesign, "design").license = "AGPL-3.0-only";
+  assert.match(validateCatalogLicenses(wrongDesign, licenseText, adrText).join("\n"), /design's catalog license is AGPL-3.0-only, but its LICENSE grants MIT/);
+
+  const wrongApi = structuredClone(catalog);
+  repositoryIn(wrongApi, "catalog-api").license = "MIT";
+  assert.match(validateCatalogLicenses(wrongApi, licenseText, adrText).join("\n"), /catalog-api's catalog license is MIT, but ADR 0003 decides AGPL-3.0-only/);
+
+  const noCommercial = structuredClone(catalog);
+  repositoryIn(noCommercial, "graph-explorer").commercial_license_available = false;
+  assert.match(validateCatalogLicenses(noCommercial, licenseText, adrText).join("\n"), /graph-explorer's catalog must set commercial_license_available to true/);
+
+  assert.equal(detectLicenseId("// SPDX-License-Identifier: Apache-2.0\n"), "Apache-2.0");
+  assert.match(validateCatalogLicenses(catalog, "Some custom terms", adrText).join("\n"), /LICENSE names no licence/);
+  assert.match(validateCatalogLicenses(catalog, licenseText, "No decision here").join("\n"), /cannot read its decision sentence/);
+});
+
+test("the documentation index fails when an ADR, a spike, or a top-level row goes missing", () => {
+  const input = {
+    docsReadme: "- [ADR 1](adr/0001-a.md)\n- [ADR 2](adr/0002-b.md)\n- [report](spikes/gm-design-aaaa-report.md)\n- [spike](spikes/gm-design-bbbb/README.md)\n",
+    readme: "# T\n\n## What lives here\n\n| Path | Owns |\n| --- | --- |\n| [`docs/`](docs/README.md) | x |\n| [`taxonomy/media/`](taxonomy/media/README.md) | y |\n\n## Next\n\n| `scripts/` | not in the section |\n",
+    adrFiles: ["0001-a.md", "0002-b.md"],
+    spikeDirectories: ["gm-design-aaaa", "gm-design-bbbb"],
+    topLevelDirectories: ["docs", "taxonomy"],
+  };
+  assert.deepEqual(validateDocumentationIndex(input), []);
+  assert.match(validateDocumentationIndex({ ...input, docsReadme: input.docsReadme.replace(/- \[ADR 2\].*\n/, "") }).join("\n"), /does not link docs\/adr\/0002-b\.md/);
+  assert.match(validateDocumentationIndex({ ...input, docsReadme: "prose naming adr/0001-a.md only" }).join("\n"), /does not link docs\/adr\/0001-a\.md/);
+  assert.match(validateDocumentationIndex({ ...input, spikeDirectories: [...input.spikeDirectories, "gm-design-cccc"] }).join("\n"), /does not link docs\/spikes\/gm-design-cccc\//);
+  assert.match(validateDocumentationIndex({ ...input, topLevelDirectories: [...input.topLevelDirectories, "scripts"] }).join("\n"), /no row for scripts\//);
+  assert.match(validateDocumentationIndex({ ...input, readme: "# T\n" }).join("\n"), /no 'What lives here' section/);
 });
 
 test("automation pin is validated by shape so version bumps pass", () => {

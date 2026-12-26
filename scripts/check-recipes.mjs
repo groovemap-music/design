@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { GateError, runGate } from "./tooling.mjs";
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 const SHARED_RECIPES = new Set([
@@ -22,6 +24,7 @@ const SHARED_RECIPES = new Set([
 
 const DOMAIN_RECIPES = new Set([
   "brand",
+  "brand-consumers",
   "brand-render",
   "catalog",
   "company-roles",
@@ -32,6 +35,7 @@ const DOMAIN_RECIPES = new Set([
   "links",
   "policy-check",
   "publication-readiness",
+  "sync-required-files",
   "tag-drift",
   "tag-review",
   "tag-review-build",
@@ -96,7 +100,7 @@ export function validateRecipeContract(justfile, documentation) {
   if (JSON.stringify(checkDependencies) !== JSON.stringify(expectedCheckDependencies)) {
     errors.push("check must retain the complete ordered credential-free capability set");
   }
-  for (const stateful of ["brand-render", "publication-readiness"]) {
+  for (const stateful of ["brand-consumers", "brand-render", "publication-readiness"]) {
     if (checkDependencies.includes(stateful)) errors.push(`credential-free check must not invoke explicit command: ${stateful}`);
   }
   if (!/^brand-render:\s*\n(?:    .*\n)*?    \{\{tool\}\} node brand\/render\.mjs\s*$/m.test(justfile)) {
@@ -113,8 +117,8 @@ function run() {
   const justfile = readFileSync(resolve(root, "Justfile"), "utf8");
   const documentation = readFileSync(resolve(root, "README.md"), "utf8");
   const errors = validateRecipeContract(justfile, documentation);
-  if (errors.length > 0) throw new Error(`recipe provider contract:\n- ${errors.join("\n- ")}`);
+  if (errors.length > 0) throw new GateError(`recipe provider contract:\n- ${errors.join("\n- ")}`);
   console.log(`Verified ${SHARED_RECIPES.size} shared recipes and ${DOMAIN_RECIPES.size} documented design capabilities.`);
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) run();
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) runGate(run);

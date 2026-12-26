@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Exercise malformed query, parameter, and result shapes at real database engines."""
 
 from __future__ import annotations

@@ -17,6 +17,24 @@
     return JSON.stringify(a) === JSON.stringify(b);
   }
 
+  // Every count the page prints goes through these, so a count never reads "1 decisions". Under en-US rules only
+  // exactly 1 takes the singular: 0, 2 and 1,000 all take the plural.
+  var PLURALS = new Intl.PluralRules("en-US");
+  function plural(n, one, other) {
+    return PLURALS.select(n) === "one" ? one : other;
+  }
+  function countText(n, one, other) {
+    return n.toLocaleString("en-US") + " " + plural(n, one, other);
+  }
+
+  // The sentence the page shows after reconciling saved progress with the queue. Empty when nothing changed.
+  function reconcileMessage(reconciled) {
+    var parts = [];
+    if (reconciled.merged) parts.push(countText(reconciled.merged, "saved decision is", "saved decisions are") + " already merged into the lookup");
+    if (reconciled.changed) parts.push(countText(reconciled.changed, "changed row needs", "changed rows need") + " review again");
+    return parts.length ? parts.join("; ") + "." : "";
+  }
+
   // The proposal that is not the default (Claude is the default, Jev's when Claude gave no answer).
   function otherPath(row) {
     if (row.c === null) return null;
@@ -238,6 +256,9 @@
     EXPORT_VERSION: EXPORT_VERSION,
     pathText: pathText,
     samePath: samePath,
+    plural: plural,
+    countText: countText,
+    reconcileMessage: reconcileMessage,
     otherPath: otherPath,
     resolve: resolve,
     buildOptions: buildOptions,
