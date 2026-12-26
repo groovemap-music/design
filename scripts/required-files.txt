@@ -114,8 +114,6 @@ scripts/tooling.mjs
 scripts/validate.mjs
 scripts/validate.test.mjs
 scripts/validation-policy.mjs
-scripts/verify-automation-pin.mjs
-scripts/verify-automation-pin.test.mjs
 scripts/vocabulary-digests.mjs
 scripts/vocabulary-golden.test.mjs
 taxonomy/company-roles/README.md

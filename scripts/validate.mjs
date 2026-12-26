@@ -432,9 +432,16 @@ function checkWorkflow() {
   const workflow = readFileSync(workflowPath, "utf8");
   const callerLines = workflow.split("\n").filter((line) => /^\s*(?:-\s+)?uses:\s/.test(line));
   const callers = callerLines.map((line) => /uses:\s+(\S+)/.exec(line)[1]);
-  requireCondition(callers.length === 1, "CI must contain exactly one external reusable-workflow reference");
+  // The reusable workflow, plus the caller-owned Automation pin job's full-SHA actions/checkout.
+  requireCondition(
+    callers.filter((caller) => caller.startsWith("groovemap-music/")).length === 1 &&
+      callers.length === 2 &&
+      callers.filter((caller) => /^actions\/checkout@[0-9a-f]{40}$/.test(caller)).length === 1,
+    "CI must contain exactly one reusable-workflow reference plus one full-SHA actions/checkout",
+  );
   for (const caller of callers) requireCondition(validateActionReference(caller) === null, validateActionReference(caller));
-  requireCondition(validateAutomationPin(callerLines[0]) === null, validateAutomationPin(callerLines[0]));
+  const automationLine = callerLines.find((line) => /uses:\s+groovemap-music\//.test(line));
+  requireCondition(validateAutomationPin(automationLine) === null, validateAutomationPin(automationLine));
   for (const marker of [
     "pull_request:",
     "branches: [main]",
@@ -448,12 +455,15 @@ function checkWorkflow() {
     "package-command: just build",
     "install-command: just install-check",
     "coverage-files: coverage/lcov.info",
+    // Caller-owned job: it must not run inside the reusable workflow, whose pinned code could skip it.
+    "  automation-pin:\n    name: Automation pin\n    runs-on: ubuntu-24.04\n    permissions:\n      contents: read\n",
+    "        run: python3 -I -B scripts/verify_automation_pin.py\n",
   ]) requireCondition(workflow.includes(marker), `CI contract marker is missing: ${marker}`);
   for (const forbidden of ["github.actor", "dependabot[bot]", "pull_request_target", "secrets: inherit", "if:"]) {
     requireCondition(!workflow.toLowerCase().includes(forbidden.toLowerCase()), `CI must not contain an actor-specific or broad-credential path: ${forbidden}`);
   }
   const jobs = workflow.split("jobs:\n", 2)[1] ?? "";
-  requireCondition((jobs.match(/^  [a-zA-Z0-9_-]+:\s*$/gm) ?? []).length === 1, "CI must expose one caller job on every pull request");
+  requireCondition((jobs.match(/^  [a-zA-Z0-9_-]+:\s*$/gm) ?? []).length === 2, "CI must expose the reusable caller job and the Automation pin job on every pull request");
 
   const dependabot = readFileSync(resolve(ROOT, ".github/dependabot.yml"), "utf8");
   for (const marker of ["package-ecosystem: github-actions", "labels: [dependencies, github-actions]", "interval: weekly"]) {
@@ -500,7 +510,7 @@ function checkLicense() {
 
 function checkDependencies() {
   const mise = readFileSync(resolve(ROOT, ".mise.toml"), "utf8");
-  for (const marker of ['gitleaks = "8.30.1"', 'jsonschema = "16.8.0"', 'just = "1.57.0"', 'node = "24.20.0"', '"aqua:linebender/resvg" = "0.51.0"', 'trufflehog = "3.97.1"']) {
+  for (const marker of ['gitleaks = "8.30.1"', 'jsonschema = "16.8.0"', 'just = "1.57.0"', 'node = "24.20.0"', '"aqua:linebender/resvg" = "0.51.0"', 'trufflehog = "3.97.1"', 'uv = "0.13.7"']) {
     requireCondition(mise.includes(marker), `tool pin is missing: ${marker}`);
   }
   // resvg renders the brand's PNG and ICO outputs, so CI and contributors must run the same

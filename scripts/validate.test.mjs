@@ -1296,3 +1296,17 @@ test("the documentation index fails when an ADR, a spike, or a top-level row goe
   assert.match(validateDocumentationIndex({ ...input, topLevelDirectories: [...input.topLevelDirectories, "scripts"] }).join("\n"), /no row for scripts\//);
   assert.match(validateDocumentationIndex({ ...input, readme: "# T\n" }).join("\n"), /no 'What lives here' section/);
 });
+
+test("automation pin is validated by shape so version bumps pass", () => {
+  const base = "    uses: groovemap-music/automation/.github/workflows/reusable-ci.yml";
+  const sha = "8e00573c94eac5e4f9a5cad6b989b51f6572fde5";
+  const other = "0123456789abcdef0123456789abcdef01234567";
+  assert.equal(validateAutomationPin(`${base}@${sha} # v0.1.0`), null);
+  assert.equal(validateAutomationPin(`${base}@${other} # v0.2.13`), null);
+  assert.notEqual(validateAutomationPin(`${base}@${sha}`), null);
+  assert.notEqual(validateAutomationPin(`${base}@${sha} # main`), null);
+  assert.notEqual(validateAutomationPin(`${base}@8e00573 # v0.1.0`), null);
+  assert.notEqual(validateAutomationPin(`${base}@${sha.toUpperCase()} # v0.1.0`), null);
+  assert.notEqual(validateAutomationPin(`${base}@${sha} # v0.1`), null);
+  assert.notEqual(validateAutomationPin(`${base}@${sha} # v0.1.0\n${base}@${other} # v0.1.0`), null);
+});
