@@ -8,10 +8,11 @@ default:
 
 # Install the exact repository toolchain.
 setup:
+    just hygiene --fetch
     mise install
 
 # Run the complete credential-free local and CI boundary.
-check: lint test policy-check links catalog taxonomy identity events identifiers company-roles brand license-check audit secret-scan build install-check
+check: lint test policy-check links catalog taxonomy identity events identifiers company-roles brand license-check audit secret-scan build install-check && (hygiene "--base" "origin/main")
 
 # Statically validate every tracked source file (the list comes from git ls-files, see scripts/source-files.mjs).
 lint:
@@ -23,6 +24,7 @@ sync-required-files:
 
 test:
     {{tool}} node --test scripts/*.test.mjs
+    python3 -I -B scripts/verify_automation_pin_test.py
 
 coverage:
     mkdir -p coverage
@@ -121,3 +123,38 @@ install-check: build
 publication-readiness:
     just check
     {{tool}} node scripts/publication-readiness.mjs
+
+# CI's required publication-hygiene step, at the revision this repository pins reusable-ci.yml to.
+hygiene *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    set -- {{args}}
+    pin="$(find .github/workflows -maxdepth 1 -type f \( -iname '*.yml' -o -iname '*.yaml' \) -exec cat {} + | sed -nE 's#^[[:space:]]*(-[[:space:]]+)?uses:[[:space:]]*groovemap-music/automation/\.github/workflows/reusable-ci\.yml@([^[:space:]]+).*#\2#p' | sort -u)"
+    if [[ ! "$pin" =~ ^[0-9a-f]{40}$ ]]; then
+      echo "ERROR .github/workflows/*.yml and *.yaml must pin reusable-ci.yml to exactly one full commit SHA" >&2
+      exit 2
+    fi
+    cache="$(git rev-parse --git-common-dir)/publication-hygiene"
+    script="$cache/$pin.py"
+    if [[ "${1:-}" == --fetch ]]; then
+      verified="$(python3 -I -B scripts/verify_automation_pin.py)"
+      if [[ "$verified" != "$pin" ]]; then
+        echo "ERROR verified automation pin ($verified) differs from the pin this recipe would fetch ($pin)" >&2
+        exit 2
+      fi
+      if [[ ! -s "$script" ]]; then
+        mkdir -p "$cache"
+        work="$(mktemp -d "$cache/fetch.XXXXXX")"
+        trap 'rm -rf "$work"' EXIT
+        git init --quiet --bare "$work/source"
+        git --git-dir="$work/source" fetch --quiet --depth=1 --no-tags https://github.com/groovemap-music/automation.git "$pin"
+        git --git-dir="$work/source" show "$pin:scripts/publication-hygiene.py" > "$work/script.py"
+        mv "$work/script.py" "$script"
+      fi
+      exit 0
+    fi
+    if [[ ! -s "$script" ]]; then
+      echo "ERROR publication hygiene for $pin is not fetched; run: just hygiene --fetch" >&2
+      exit 2
+    fi
+    exec python3 -I -B "$script" "$@"

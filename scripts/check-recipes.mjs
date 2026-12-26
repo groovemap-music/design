@@ -29,6 +29,7 @@ const DOMAIN_RECIPES = new Set([
   "catalog",
   "company-roles",
   "events",
+  "hygiene",
   "identifiers",
   "identity",
   "links",
