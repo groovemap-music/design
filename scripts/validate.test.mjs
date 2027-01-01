@@ -1194,12 +1194,13 @@ test("re-routing a vocabulary value fails the gate until the reviewed digest and
 test("adding an upstream description leaves the README promotion record stale, and the gate says so", () => {
   const path = "taxonomy/media/v1/media-taxonomy.json";
   const { inputs } = editedInputs(path, /("descriptions": \{\n)/, '$1      "13\\"": {\n        "target": "size_inches",\n        "value": 13\n      },\n');
+  const recorded = readPromotionRecord(inputs.readmes["taxonomy/media/README.md"]);
   assert.match(validateVocabularyDigests(inputs, ["media"]).join("\n"), /media-taxonomy\.json differs from its reviewed digest/);
   const reviewed = { ...inputs, manifest: manifestWith(inputs, path, inputs.digests[path]) };
-  assert.match(validateVocabularyDigests(reviewed, ["media"]).join("\n"), /taxonomy\/media\/README\.md promotion record names 73677c6e/);
+  assert.match(validateVocabularyDigests(reviewed, ["media"]).join("\n"), new RegExp(`taxonomy/media/README\\.md promotion record names ${recorded.slice(0, 8)}`));
   const promoted = {
     ...reviewed,
-    readmes: { ...reviewed.readmes, "taxonomy/media/README.md": reviewed.readmes["taxonomy/media/README.md"].replace(/73677c6e[a-f0-9]{56}/, inputs.digests[path]) },
+    readmes: { ...reviewed.readmes, "taxonomy/media/README.md": reviewed.readmes["taxonomy/media/README.md"].replace(recorded, inputs.digests[path]) },
   };
   assert.deepEqual(validateVocabularyDigests(promoted, ["media"]), [], "a vocabulary edit with its digest and promotion record reviewed together passes");
 });
