@@ -100,6 +100,7 @@ scripts/mb-tag-genre.py
 scripts/mb-tag-genre.test.mjs
 scripts/mb-tag-review.mjs
 scripts/mb-tag-review.test.mjs
+scripts/media-format-walkthrough.test.mjs
 scripts/media-mapper.mjs
 scripts/publication-handoff.mjs
 scripts/publication-handoff.test.mjs

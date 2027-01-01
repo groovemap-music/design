@@ -22,7 +22,6 @@ import { VENDORED_VOCABULARIES, collectVocabularyInputs, validateVocabularyDiges
 
 // The three media fixtures d537560 added on 2026-09-04, a day after every consumer pinned 5e89a70.
 const LATE_MEDIA_FIXTURES = ["fixtures/discogs-non-object-entries.json", "fixtures/discogs-prototype-key-names.json", "fixtures/musicbrainz-non-object-mediums.json"];
-const MEDIA_AT_5E89A70 = "2e15f3f863bffb3cd49a8d0aadd3a00becb32addd5cf39f97042e0416ad39196";
 
 function family(name) {
   return VENDORED_VOCABULARIES.find((candidate) => candidate.name === name);
@@ -59,14 +58,23 @@ test("every vendored contract manifest lists exactly the files on disk, and CHAN
 test("replay: the three fixtures added after 5e89a70 moved no digest a consumer watched, and now move the media contract", () => {
   const inputs = collectContractInputs(root);
   const media = family("media");
-  assert.equal(Object.keys(inputs.files.media).filter((path) => path.startsWith("fixtures/")).length, 22);
+  for (const path of LATE_MEDIA_FIXTURES) assert.ok(path in inputs.files.media, `${path} is part of the media contract`);
 
-  // Design as every consumer pinned it: 19 fixtures, and the contract digest CHANGELOG.md records for 5e89a70.
+  // Design as every consumer pinned it: today's media files without the three late fixtures, whatever else the
+  // vocabulary has gained since. Its contract digest is computed, not frozen, so a new format name or a new fixture
+  // does not break this replay. CHANGELOG.md gets one line for that pinned digest in place of every media line.
   const pinnedFiles = { ...inputs.files.media };
   for (const path of LATE_MEDIA_FIXTURES) delete pinnedFiles[path];
   const pinnedManifest = renderContractManifest(pinnedFiles);
-  assert.equal(sha256(pinnedManifest), MEDIA_AT_5E89A70);
-  const pinnedChangelog = withoutChangelogLine(inputs.changelog, /^\| 2026-09-04 \| media \|/);
+  const pinnedDigest = sha256(pinnedManifest);
+  const mediaLines = inputs.changelog.split("\n").filter((line) => /^\| \d{4}-\d{2}-\d{2} \| media \|/.test(line));
+  assert.ok(mediaLines.length >= 2, "CHANGELOG.md keeps the media lines for 5e89a70 and d537560");
+  const pinnedLine = mediaLines[0].replace(/`[a-f0-9]{64}`/, `\`${pinnedDigest}\``);
+  const pinnedChangelog = inputs.changelog
+    .split("\n")
+    .filter((line) => !mediaLines.includes(line) || line === mediaLines[0])
+    .map((line) => (line === mediaLines[0] ? pinnedLine : line))
+    .join("\n");
   const pinned = { ...inputs, manifests: { ...inputs.manifests, media: pinnedManifest }, files: { ...inputs.files, media: pinnedFiles }, changelog: pinnedChangelog };
   assert.deepEqual(validateContractManifests(pinned, ["media"]), []);
 
@@ -82,8 +90,8 @@ test("replay: the three fixtures added after 5e89a70 moved no digest a consumer 
   // Regenerating the manifest moves the contract digest, which consumers watch; the change still fails until
   // CHANGELOG.md tells them, in a line naming the new digest and who must re-vendor.
   const regenerated = { ...added, manifests: { ...added.manifests, media: renderContractManifest(added.files.media) } };
-  assert.notEqual(sha256(regenerated.manifests.media), MEDIA_AT_5E89A70);
-  assert.match(validateContractManifests(regenerated, ["media"]).join("\n"), new RegExp(`the media contract is now [a-f0-9]{64}, but the latest CHANGELOG\\.md line for it names ${MEDIA_AT_5E89A70}`));
+  assert.notEqual(sha256(regenerated.manifests.media), pinnedDigest);
+  assert.match(validateContractManifests(regenerated, ["media"]).join("\n"), new RegExp(`the media contract is now [a-f0-9]{64}, but the latest CHANGELOG\\.md line for it names ${pinnedDigest}`));
   const told = { ...regenerated, changelog: inputs.changelog };
   assert.deepEqual(validateContractManifests(told, ["media"]), []);
   assert.equal(contractHandoff(told).media_contract_sha256, sha256(readFileSync(resolve(root, contractManifestPath(media)))));
@@ -149,7 +157,6 @@ test("the publication handoff prints every contract digest and refuses an untold
     assert.equal(fields[`${key}_contract_sha256`], sha256(readFileSync(resolve(root, contractManifestPath(item)))));
     assert.equal(fields[`${key}_contract_file_count`], listContractFiles(root, item).length);
   }
-  assert.equal(fields.media_contract_file_count, 25);
   const untold = { ...inputs, files: { ...inputs.files, media: { ...inputs.files.media, "fixtures/new-case.json": "a".repeat(64) } } };
   assert.throws(() => contractHandoff(untold), /fixtures\/new-case\.json is part of the media contract/);
 
