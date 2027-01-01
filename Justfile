@@ -11,8 +11,8 @@ setup:
     just hygiene --fetch
     mise install
 
-# Run the complete credential-free local and CI boundary.
-check: lint test policy-check links catalog taxonomy identity events identifiers company-roles brand license-check audit secret-scan build install-check && (hygiene "--base" "origin/main")
+# Run the complete credential-free local and CI boundary. The cheap validators run before test so a wrong count names itself first.
+check: lint policy-check links test catalog taxonomy identity events identifiers company-roles brand license-check audit secret-scan build install-check && (hygiene "--base" "origin/main")
 
 # Statically validate every tracked source file (the list comes from git ls-files, see scripts/source-files.mjs).
 lint:

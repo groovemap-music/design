@@ -6,10 +6,10 @@
 // type needs, and no other file holds a copy of the set that a new type would outgrow.
 
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFile, execFileSync } from "node:child_process";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative, sep } from "node:path";
+import { dirname, join } from "node:path";
 import test from "node:test";
 import { promisify } from "node:util";
 
@@ -160,13 +160,43 @@ function applies(step, addition) {
   return !step.surfaceOnly || addition.surface !== null;
 }
 
-// A copy of the working tree as it stands, uncommitted edits included, without history or build output.
-function scratchCopy() {
+// A copy of the working tree as it stands, uncommitted edits included, without history or build output. The file list
+// comes from git (tracked plus untracked, minus everything ignored, including .git/info/exclude and a global ignore
+// file), so a contributor's private notes or editor folder never reach the copy.
+function scratchCopy(source = ROOT) {
   const scratch = mkdtempSync(join(tmpdir(), "event-type-walkthrough-"));
-  const skip = new Set([".git", ".build", "node_modules", "coverage"]);
-  cpSync(ROOT, scratch, { recursive: true, filter: (source) => !skip.has(relative(ROOT, source).split(sep)[0]) });
+  const listed = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], { cwd: source, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  for (const file of new Set(listed.split("\0").filter(Boolean))) {
+    if (!existsSync(join(source, file))) continue; // deleted in the working tree, still in the index
+    mkdirSync(dirname(join(scratch, file)), { recursive: true });
+    copyFileSync(join(source, file), join(scratch, file));
+  }
   return scratch;
 }
+
+test("the scratch copy leaves out locally ignored files and keeps uncommitted ones", async () => {
+  const repository = mkdtempSync(join(tmpdir(), "scratch-copy-source-"));
+  let copy;
+  try {
+    const git = (...arguments_) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", ...arguments_], { cwd: repository });
+    git("init", "--quiet");
+    writeFileSync(join(repository, "tracked.txt"), "tracked\n");
+    git("add", "tracked.txt");
+    mkdirSync(join(repository, ".git", "info"), { recursive: true });
+    writeFileSync(join(repository, ".git", "info", "exclude"), "private/\n");
+    mkdirSync(join(repository, "private"));
+    writeFileSync(join(repository, "private", "notes.md"), `${"/" + "Users"}/someone/notes\n`);
+    writeFileSync(join(repository, "new.txt"), "untracked but not ignored\n");
+    copy = scratchCopy(repository);
+    assert.ok(existsSync(join(copy, "tracked.txt")));
+    assert.ok(existsSync(join(copy, "new.txt")));
+    assert.ok(!existsSync(join(copy, "private")), "a locally ignored folder must not be copied");
+    assert.ok(!existsSync(join(copy, ".git")));
+  } finally {
+    rmSync(repository, { recursive: true, force: true });
+    if (copy) rmSync(copy, { recursive: true, force: true });
+  }
+});
 
 // The gate runs as a contributor would run it: no git environment inherited from a hook or a parent repository, and
 // no NODE_TEST_CONTEXT, which would make a nested `node --test` report to this runner instead of failing on its own.
