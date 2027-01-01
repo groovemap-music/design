@@ -37,7 +37,10 @@ function dryRun(command) {
 
 test("quick start names the commands the reader needs and no bare just", () => {
   const commands = quickStartCommands();
-  assert.deepEqual(commands.slice(0, 2), ["mise install", "mise exec -- just check"]);
+  assert.deepEqual(commands.slice(0, 3), ["mise install", "mise exec -- just setup", "mise exec -- just check"]);
+  const setup = execFileSync("mise", ["exec", "--", "just", "--show", "setup"], { cwd: root, encoding: "utf8" });
+  assert.match(setup, /hygiene --fetch/, "the setup step must fetch the publication-hygiene script that check needs");
+  assert.match(readme, /`just setup` needs the network once/);
   for (const command of commands) {
     assert.ok(!/^just\b/.test(command), `quick start line needs mise exec: ${command}`);
   }

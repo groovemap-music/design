@@ -81,9 +81,9 @@ export function validateRecipeContract(justfile, documentation) {
   const checkDependencies = recipes.get("check") ?? [];
   const expectedCheckDependencies = [
     "lint",
-    "test",
     "policy-check",
     "links",
+    "test",
     "catalog",
     "taxonomy",
     "identity",
