@@ -233,8 +233,12 @@ export function itemLines(text) {
 
 const writeAtomic = (path, text) => {
   const temp = resolve(dirname(path), `.${basename(path)}.tmp`);
-  writeFileSync(temp, text);
-  renameSync(temp, path);
+  try {
+    writeFileSync(temp, text);
+    renameSync(temp, path);
+  } catch (error) {
+    throw new GateError(`cannot write ${path}: ${error.code ?? error.message}`);
+  }
 };
 
 // An input the operator named that cannot be read or parsed is a gate failure, not a bug in this script.

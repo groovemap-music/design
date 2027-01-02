@@ -78,9 +78,9 @@ test("the old claim, recorded as data, no longer matches the guide", () => {
 test("the guide states each consumer's own pin and the four tokens f7bdc4b added", () => {
   const section = extractGeneratedSection(guide).text;
   assert.equal(section, renderConsumerSection(record, current));
-  assert.match(section, /\| Graph Explorer \| .* \| `46763e4` \| `92f0d76c` \(current\) \| none of 12 \|/);
-  assert.match(section, /\| Pages site \| .* \| `41be7cb` \| `beb1fa23` \| `tokens\.css` \(1 of 8\) \|/);
-  assert.match(section, /\| Operations Console \| .* \| `41be7cb` \| `beb1fa23` \| `tokens\.css` \(1 of 12\) \|/);
+  assert.match(section, /\| Graph Explorer \| .* \| `46763e4` \| `92f0d76c` \(current\) \| `site\.webmanifest` \(1 of 12\) \|/);
+  assert.match(section, /\| Pages site \| .* \| `41be7cb` \| `beb1fa23` \| `site\.webmanifest`, `tokens\.css` \(2 of 8\) \|/);
+  assert.match(section, /\| Operations Console \| .* \| `41be7cb` \| `beb1fa23` \| `site\.webmanifest`, `tokens\.css` \(2 of 12\) \|/);
   assert.match(section, /\| Organization profile \| .* \| `41be7cb` \| not vendored \| none of 3 \|/);
   assert.match(section, /\| `f7bdc4b` \| 2026-11-10 \| .*Added four tokens: `--groovemap-accent-brass-700`, `--groovemap-accent-brass-tint`, `--groovemap-accent-oxblood-700`, and `--groovemap-accent-oxblood-tint`\./);
   assert.match(section, /Pages site and Operations Console vendor `tokens\.css` `beb1fa23`, one token set behind the current one\. They lack the four tokens `f7bdc4b` added:/);

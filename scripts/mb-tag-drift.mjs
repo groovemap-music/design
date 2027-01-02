@@ -188,6 +188,14 @@ function readJson(path) {
   }
 }
 
+function write(path, text) {
+  try {
+    writeFileSync(path, text);
+  } catch (error) {
+    throw new GateError(`cannot write ${path}: ${error.message}`);
+  }
+}
+
 export function main(argv) {
   const found = parseArgs(argv);
   if (!found) {
@@ -207,9 +215,9 @@ export function main(argv) {
     if (tree && !Array.isArray(tree.genres)) throw new GateError(`${found.newTree} is not a Discogs genre tree`);
     const report = driftReport(lookup, { vocabulary, tree, oldTree });
     const text = `${JSON.stringify(report, null, 2)}\n`;
-    if (found.out) writeFileSync(found.out, text);
+    if (found.out) write(found.out, text);
     else process.stdout.write(text);
-    if (found.outReview) writeFileSync(found.outReview, `${JSON.stringify(reviewWork(report), null, 2)}\n`);
+    if (found.outReview) write(found.outReview, `${JSON.stringify(reviewWork(report), null, 2)}\n`);
     console.error(summarize(report));
     return report.broken > 0 ? EXIT_BROKEN_PATHS : 0;
   } catch (error) {

@@ -612,11 +612,21 @@ def carry_reviews(previous_path):
     return {row["tag"]: row for row in previous.get("rows", []) if row.get("review_state") == "reviewed"}
 
 
+def captures_missing(args):
+    """A missing folder would read as an empty one: every tag a miss, with advice to pay for a --live run."""
+    if Path(args.captures).is_dir():
+        return False
+    print(f"no captures directory at {args.captures}", file=sys.stderr)
+    return True
+
+
 def cmd_propose(args):
     if args.limit and not args.live:
         print("--limit is a smoke run for --live; a replay always covers the whole vocabulary", file=sys.stderr)
         return 2
     if not args.live:
+        if captures_missing(args):
+            return 2
         block_network()
     tree = Tree(args.tree)
     vocab, tags = load_vocab(args.vocab)
@@ -725,6 +735,8 @@ def cmd_propose(args):
 
 
 def cmd_estimate(args):
+    if captures_missing(args):
+        return 2
     block_network()
     tree = Tree(args.tree)
     vocab, tags = load_vocab(args.vocab)

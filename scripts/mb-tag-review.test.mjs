@@ -351,3 +351,12 @@ test("page: no count is printed with a hard-coded plural noun", () => {
     assert.ok(!html.includes(fragment), `index.html still prints ${fragment} after a count; use R.countText`);
   }
 });
+
+test("page: on a phone the decision buttons stay on screen, at a size a finger can hit", () => {
+  const html = readFileSync(join(REVIEW, "index.html"), "utf8");
+  const phone = html.match(/@media \(max-width: 600px\), \(max-width: 960px\) and \(max-height: 480px\) \{\n([\s\S]*?)\n  \}\n/)?.[1] ?? "";
+  assert.match(phone, /^ *\.keys \{ position: sticky; bottom: 0;/m);
+  assert.match(phone, /^ *button, \.who input, #picker input \{ min-height: 44px; \}/m);
+  assert.match(phone, /^ *#results li \{ min-height: 44px;/m);
+  assert.match(phone, /^ *#toast \{ top: 16px; bottom: auto; \}/m, "a toast must not cover the buttons");
+});

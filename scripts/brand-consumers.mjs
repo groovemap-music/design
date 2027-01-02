@@ -19,7 +19,7 @@
 //                                               the token sets, e.g. after a tokens.css change, so the guide says
 //                                               which consumers now lack it
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, statSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -346,6 +346,8 @@ export function checkConsumerPins(root = ROOT) {
 }
 
 export function git(cwd, args) {
+  // A missing working directory makes spawn fail with ENOENT, exactly as a missing git does, so check it first.
+  if (!statSync(cwd, { throwIfNoEntry: false })?.isDirectory()) throw new GateError(`no checkout at ${cwd}`);
   const result = spawnSync("git", args, { cwd, encoding: "buffer", maxBuffer: 64 * 1024 * 1024 });
   if (result.error) throw new GateError(`git ${args.join(" ")}: ${result.error.message}`);
   if (result.status !== 0) throw new GateError(`git ${args.join(" ")} in ${cwd}: ${result.stderr.toString().trim()}`);

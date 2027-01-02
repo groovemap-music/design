@@ -24,6 +24,13 @@ test("the draft block states the counts from the JSON and how to review", () => 
   assert.match(block, /not publishable/);
 });
 
+test("the front page's block is one line that links to the block with the steps", () => {
+  const lines = statusBlock(lookup(), BLOCK_FILES["README.md"]).split("\n").slice(1, -1);
+  assert.equal(lines.length, 1);
+  assert.match(lines[0], /is a draft and is not publishable/);
+  assert.match(lines[0], /\]\(taxonomy\/mb-tag-genre\/README\.md\)/);
+});
+
 test("the old top README, with no status block and a 'reviewed lookup' row, fails", () => {
   const old = real("README.md").replace(/<!-- mb-tag-genre-status:start[\s\S]*?:end -->\n/, "").replace("The MusicBrainz tag to Discogs genre and style lookup (v1 is a draft, not publishable: see the status notice at the top)", "The reviewed MusicBrainz tag to Discogs genre and style lookup");
   const errors = checkStatus(withFile("README.md", old));

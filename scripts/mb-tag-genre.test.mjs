@@ -179,6 +179,19 @@ test("a capture miss fails the replay instead of calling out, and writes nothing
   });
 });
 
+test("a missing captures folder is named, not read as a run that has to be paid for", () => {
+  requirePython();
+  withTemp("mbtag-nocaptures", (dir) => {
+    const missing = join(dir, "no-such-captures");
+    const estimate = python([GENERATOR, "estimate", "--vocab", join(SPIKE, "vocabulary.json"), "--tree", join(SPIKE, "discogs-genre-tree-spike.json"), "--captures", missing]);
+    for (const run of [propose(missing, join(dir, "out")), estimate]) {
+      assert.equal(run.status, 2, run.stderr);
+      assert.equal(run.stderr.trim(), `no captures directory at ${missing}`);
+      assert.equal(run.stdout, "");
+    }
+  });
+});
+
 test("a capture answered by another model aborts the replay", (t) => {
   requirePython();
   withTemp("mbtag-pin", (dir) => {
