@@ -30,6 +30,9 @@ export function statusBlock(lookup, base) {
   const lines = [START];
   if (lookup.publishable) {
     lines.push(`> **mb-tag-genre v${lookup.lookup_version} is publishable.** All ${fmt(total)} model-proposed rows are reviewed (\`publishable: true\` in [\`mb-tag-genre.json\`](${base}v1/mb-tag-genre.json)).`);
+  } else if (base) {
+    // Away from the tool, one line: what the state is, and where the steps are.
+    lines.push(`> **mb-tag-genre v${lookup.lookup_version} is a draft and is not publishable**: ${fmt(reviewed)} of ${fmt(total)} model-proposed rows are reviewed. Do not vendor it yet; see [its status and review steps](${base}README.md).`);
   } else {
     lines.push(
       `> **mb-tag-genre v${lookup.lookup_version} is a draft and is not publishable.** ${fmt(reviewed)} of ${fmt(total)} model-proposed rows are reviewed, ${fmt(pending)} are pending (\`publishable: false\` in [\`mb-tag-genre.json\`](${base}v1/mb-tag-genre.json)). Do not vendor or consume it as a stable lookup yet.`,

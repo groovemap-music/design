@@ -7,7 +7,7 @@
 
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
 import test from "node:test";
@@ -196,7 +196,7 @@ test("every asset keeps the clear space and minimum size the guide states", () =
 });
 
 // The guide's "Use the brand" section, run as a newcomer would: from a scratch clone, with
-// only mise and system tools on PATH, then wired into a page as the guide's HTML and CSS say.
+// only system tools on PATH, then wired into a page as the guide's HTML and CSS say.
 function usage() {
   const text = section(guide, "## Use the brand");
   const block = (language) => text.match(new RegExp("```" + language + "\\n([\\s\\S]*?)```"))?.[1] ?? "";
@@ -206,21 +206,16 @@ function usage() {
 test("the guide's usage path works from a scratch clone", () => {
   const { sh, html, css } = usage();
   assert.equal(sh[0], "git clone https://github.com/groovemap-music/design.git");
-  assert.equal(sh[1], "cd design");
   const scratch = mkdtempSync(join(tmpdir(), "brand-use-"));
   try {
-    const bin = join(scratch, "bin");
     const clone = join(scratch, "design");
     const site = join(scratch, "site");
-    mkdirSync(bin);
     mkdirSync(site);
-    symlinkSync(execFileSync("sh", ["-c", "command -v mise"], { encoding: "utf8" }).trim(), join(bin, "mise"));
     execFileSync("git", ["clone", "--quiet", "--no-hardlinks", root, clone]);
-    const env = { HOME: process.env.HOME, PATH: [bin, "/usr/bin", "/bin"].join(delimiter), MISE_TRUSTED_CONFIG_PATHS: clone, SITE_ROOT: site };
-    for (const command of sh.slice(2)) {
-      // mise install would download; the tools are already installed for this checkout.
-      const run = command === "mise install" ? "mise install --dry-run" : command;
-      const result = spawnSync("sh", ["-c", run], { cwd: clone, env, encoding: "utf8" });
+    const env = { HOME: process.env.HOME, PATH: ["/usr/bin", "/bin"].join(delimiter), SITE_ROOT: site };
+    for (const command of sh.slice(1)) {
+      assert.doesNotMatch(command, /\b(?:mise|just|node)\b/, "using the brand needs no toolchain");
+      const result = spawnSync("sh", ["-c", command], { cwd: scratch, env, encoding: "utf8" });
       assert.equal(result.status, 0, `${command} failed (rc ${result.status}): ${result.stderr}`);
     }
 
@@ -250,8 +245,17 @@ test("the guide's usage path works from a scratch clone", () => {
     const webmanifest = JSON.parse(readFileSync(served(link("manifest").href), "utf8"));
     assert.equal(meta("theme-color"), webmanifest.theme_color);
     for (const icon of webmanifest.icons) {
-      const [width, height] = svgSize(readFileSync(served(icon.src), "utf8"));
+      const bytes = readFileSync(served(icon.src));
+      const png = icon.type === "image/png";
+      if (!png) assert.equal(icon.type, "image/svg+xml", `${icon.src} type`);
+      const { width, height } = png ? pngSize(bytes) : { width: svgSize(bytes.toString("utf8"))[0], height: svgSize(bytes.toString("utf8"))[1] };
       assert.equal(icon.sizes, `${width}x${height}`, `${icon.src} sizes`);
+      // A maskable icon must be opaque to its edges; these have transparent corners, so the default "any" is right.
+      if (png) assert.equal(rasterPixels(icon.src.split("/").at(-1), bytes)[0].rgba[3], 0, `${icon.src} has transparent corners`);
+      assert.equal(icon.purpose ?? "any", "any", `${icon.src} purpose`);
+    }
+    for (const size of ["192x192", "512x512"]) {
+      assert.ok(webmanifest.icons.some(({ sizes, type }) => sizes === size && type === "image/png"), `the manifest lists a ${size} PNG icon`);
     }
 
     const stylesheet = readFileSync(served(link("stylesheet").href), "utf8");
@@ -260,9 +264,36 @@ test("the guide's usage path works from a scratch clone", () => {
     for (const property of properties) assert.ok(stylesheet.includes(`${property}:`), `tokens.css lacks ${property}`);
     for (const property of ["--groovemap-accent-brass-700", "--groovemap-accent-oxblood-tint"]) assert.ok(properties.includes(property), `the example uses ${property}`);
 
-    const packaged = JSON.parse(readFileSync(join(clone, "dist/design/manifest.json"), "utf8")).files.map(({ path }) => path);
-    for (const name of manifestNames) assert.ok(packaged.includes(`brand/${name}`), `the package holds ${name}`);
+    assert.deepEqual(readdirSync(join(site, "brand")).sort(), [...manifestNames].sort(), "the copy holds every reviewed output and nothing else");
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
+});
+
+test("the gate fails when brand/assets/ is not exactly the built package's brand/ folder", () => {
+  const scratch = mkdtempSync(join(tmpdir(), "brand-package-"));
+  try {
+    for (const path of ["scripts", "brand", "LICENSE", "NOTICE", "TRADEMARKS.md"]) cpSync(join(root, path), join(scratch, path), { recursive: true });
+    const build = (...args) => spawnSync(process.execPath, [join(scratch, "scripts/build.mjs"), ...args], { encoding: "utf8" });
+    assert.equal(build().status, 0);
+    const same = build("--check");
+    assert.equal(same.status, 0, same.stderr);
+    assert.match(same.stdout, new RegExp(`hold the same ${manifestNames.length} files, byte for byte`));
+    writeFileSync(join(scratch, "brand/assets/extra.svg"), "<svg/>");
+    const extra = build("--check");
+    assert.equal(extra.status, 1);
+    assert.match(extra.stderr, /^error: brand\/assets\/ and the package's brand\/ hold different files: extra\.svg$/m);
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+test("the front page opens with the banner, in the reader's theme", () => {
+  const readme = readFileSync(join(root, "README.md"), "utf8");
+  const picture = readme.match(/^<picture>\n([\s\S]*?)\n<\/picture>\n/)?.[1] ?? "";
+  const dark = picture.match(/<source media="\(prefers-color-scheme: dark\)" srcset="([^"]+)">/)?.[1];
+  const [, alt, light] = picture.match(/<img alt="([^"]+)" src="([^"]+)">/) ?? [];
+  assert.deepEqual([dark, light], ["brand/assets/banner-dark.svg", "brand/assets/banner-light.svg"]);
+  for (const path of [dark, light]) assert.ok(existsSync(join(root, path)), `${path} exists`);
+  assert.equal(alt, `${tokens.brand.displayName}: ${tokens.brand.tagline}`);
 });
