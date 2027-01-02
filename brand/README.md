@@ -19,17 +19,17 @@ The identity is the **Label web** mark on the **Brass** palette, with a lowercas
 
 ## Use the brand
 
-To put the brand on a site or in an application, build the package and copy its `brand/` directory to the path `/brand/` of your site. You need only [`mise`](https://mise.jdx.dev/); `SITE_ROOT` is the directory your site serves at `/`.
+`brand/assets/` can be copied as it is, with nothing to install or build. `SITE_ROOT` is the directory your site serves at `/`:
 
 ```sh
 git clone https://github.com/groovemap-music/design.git
-cd design
-mise install
-mise exec -- just build
-cp -R dist/design/brand "$SITE_ROOT/brand"
+mkdir -p "$SITE_ROOT/brand"
+cp -R design/brand/assets/. "$SITE_ROOT/brand/"
 ```
 
-`just build` writes `dist/design/`: `brand/` holds every file in the [asset table](#assets), `manifest.json` lists each file's SHA-256 and size, and `LICENSE`, `NOTICE`, and `TRADEMARKS.md` go with them. Keep the files under `/brand/`: `site.webmanifest` names its icons as `/brand/app-icon-192.svg` and `/brand/app-icon-512.svg`. Record the Design commit you built (`git rev-parse HEAD`) and the digests from `manifest.json`, as the consumers under [Promotion provenance](#promotion-provenance) do.
+Without git, download the repository from GitHub as a ZIP file and copy the same folder. Keep the files under `/brand/`: `site.webmanifest` names its icons there, as `/brand/app-icon-192.png` and so on. Record the Design commit you copied (`git -C design rev-parse HEAD`) and the digests in [`assets.sha256`](assets.sha256), as the consumers under [Promotion provenance](#promotion-provenance) do. If you redistribute the files, pass on [`LICENSE`](../LICENSE), [`NOTICE`](../NOTICE), and [`TRADEMARKS.md`](../TRADEMARKS.md) with them.
+
+Contributors can also run `just build`, which writes `dist/design/`: the same files under `brand/`, those three notices, and a `manifest.json` with each file's SHA-256 and size. `just install-check` fails unless `brand/assets/` and that `brand/` folder hold the same files with the same bytes.
 
 Then link the files from each page's `<head>`. Link previews need an absolute URL, so replace `https://example.org` with your site's origin:
 
@@ -66,7 +66,7 @@ a { color: var(--groovemap-brass); }
 }
 ```
 
-Text you set yourself in Jura loads the font from your own source, for example Google Fonts; see [Font licensing](#font-licensing). `scripts/brand-guide.test.mjs` follows this section from a scratch clone on every `just check`: it runs the commands, then proves that every path and size in the HTML, every icon in `site.webmanifest`, and every custom property in the CSS exist in the copied files.
+Text you set yourself in Jura loads the font from your own source, for example Google Fonts; see [Font licensing](#font-licensing). `scripts/brand-guide.test.mjs` follows this section from a scratch clone on every `just check`: it runs the commands with no toolchain on `PATH`, then proves that every path and size in the HTML, every icon in `site.webmanifest`, and every custom property in the CSS exist in the copied files.
 
 ## Assets
 
@@ -78,13 +78,13 @@ The twelve files that `brand/render.mjs` writes from the sources. Sizes are in p
 | [`icon-light.svg`](assets/icon-light.svg) | 1024 × 1024 | The mark on the light background, square and full-bleed: the logo on light surfaces and on white paper. |
 | [`avatar.svg`](assets/avatar.svg) | 512 × 512 | Profile pictures, with slightly rounded corners. Services that take only raster images, such as GitHub organization avatars, get `avatar.png`. |
 | [`favicon.svg`](assets/favicon.svg) | 64 × 64 | The browser-tab icon (`<link rel="icon" type="image/svg+xml">`). It draws the small mark: no grooves and three bold nodes, so it still reads at 16 px. Older browsers get `favicon.ico`. |
-| [`app-icon-192.svg`](assets/app-icon-192.svg) | 192 × 192 | The small icon in `site.webmanifest`, for an installed web app. |
-| [`app-icon-512.svg`](assets/app-icon-512.svg) | 512 × 512 | The large icon in `site.webmanifest`, for an installed web app and its splash screen. |
+| [`app-icon-192.svg`](assets/app-icon-192.svg) | 192 × 192 | The small vector icon in `site.webmanifest`, for an installed web app. |
+| [`app-icon-512.svg`](assets/app-icon-512.svg) | 512 × 512 | The large vector icon in `site.webmanifest`, for an installed web app and its splash screen. |
 | [`banner-dark.svg`](assets/banner-dark.svg) | 1600 × 400 | A page or README header on a dark background: mark, wordmark, and tagline. |
 | [`banner-light.svg`](assets/banner-light.svg) | 1600 × 400 | The same header on a light background. |
 | [`social-banner.svg`](assets/social-banner.svg) | 1500 × 375 | The dark banner at the 1500 px width that social-profile headers use. Services that take only raster images get `social-banner.png`. |
 | [`og-image.svg`](assets/og-image.svg) | 1200 × 630 | The source of the link-preview card: mark, wordmark, the descriptor "music knowledge graph", and the domain. Link previews do not show SVG, so pages name `og-image.png`. |
-| [`site.webmanifest`](assets/site.webmanifest) | — | The web app manifest: name, description, theme and background color, and the two app icons under `/brand/`. |
+| [`site.webmanifest`](assets/site.webmanifest) | — | The web app manifest: name, description, theme and background color, and the two app icons under `/brand/`, each as PNG and as SVG. The icons have no `purpose`, which means `any`: their rounded corners are transparent, so they are not `maskable`. |
 | [`tokens.css`](assets/tokens.css) | — | Every token in `tokens.json` as a `--groovemap-*` CSS custom property; see [Tokens](#tokens). |
 
 The three wide images differ in purpose: `banner-dark.svg` and `banner-light.svg` are headers you place in a page in either theme, `social-banner.svg` is the dark banner sized for a profile header, and `og-image.svg` is a card in the 1.91:1 shape link previews crop to, with the descriptor and domain in place of the tagline.
@@ -98,8 +98,8 @@ Link previews, GitHub's social preview and avatars, iOS home screens, and older 
 | [`og-image.png`](assets/og-image.png) | 1200 × 630 | `og-image.svg` | `og:image` and `twitter:image`, and a repository's social preview on GitHub. |
 | [`social-banner.png`](assets/social-banner.png) | 1500 × 375 | `social-banner.svg` | Profile headers on services that take only raster images. |
 | [`avatar.png`](assets/avatar.png) | 512 × 512 | `avatar.svg` | GitHub organization and account avatars, and other raster-only profile pictures. |
-| [`app-icon-192.png`](assets/app-icon-192.png) | 192 × 192 | `app-icon-192.svg` | Web app manifests and stores that require PNG icons. |
-| [`app-icon-512.png`](assets/app-icon-512.png) | 512 × 512 | `app-icon-512.svg` | Web app manifests and stores that require PNG icons. |
+| [`app-icon-192.png`](assets/app-icon-192.png) | 192 × 192 | `app-icon-192.svg` | The small PNG icon in `site.webmanifest`, and stores that require PNG icons. |
+| [`app-icon-512.png`](assets/app-icon-512.png) | 512 × 512 | `app-icon-512.svg` | The large PNG icon in `site.webmanifest`, and stores that require PNG icons. |
 | [`apple-touch-icon.png`](assets/apple-touch-icon.png) | 180 × 180 | `icon-dark.svg` | `<link rel="apple-touch-icon">`. It is full-bleed, because iOS rounds the corners itself. |
 | [`favicon.ico`](assets/favicon.ico) | 16, 32, and 48 square | `favicon.svg` | `<link rel="icon" href="/brand/favicon.ico">` for browsers and tools that do not take an SVG favicon. |
 
@@ -183,9 +183,9 @@ Read from each consumer's `main` on 2026-12-16. Each consumer pins its own Desig
 | Consumer | Source record | Pinned Design commit | Vendored `tokens.css` | Vendored assets that differ from current Design |
 | --- | --- | --- | --- | --- |
 | Organization profile | [`.github` `profile/assets/provenance.json`](https://github.com/groovemap-music/.github/blob/96b336e563274c59d0c5c249a0649bc96cfca1a8/profile/assets/provenance.json) | `41be7cb` | not vendored | none of 3 |
-| Pages site | [`groovemap-music.github.io` `public/brand/provenance.json`](https://github.com/groovemap-music/groovemap-music.github.io/blob/f570c8dcdc95da45255dcac8f9d2ba012a0c413a/public/brand/provenance.json) | `41be7cb` | `beb1fa23` | `tokens.css` (1 of 8) |
-| Graph Explorer | [`graph-explorer` `explore/static/brand/source.json`](https://github.com/groovemap-music/graph-explorer/blob/68621a943fbec535f321e609add9fa9377d31b0a/explore/static/brand/source.json) | `46763e4` | `92f0d76c` (current) | none of 12 |
-| Operations Console | [`operations-console` `dashboard/static/brand/source.json`](https://github.com/groovemap-music/operations-console/blob/f52e8abb1f828fe08365a751bbc9888b40ac8999/dashboard/static/brand/source.json) | `41be7cb` | `beb1fa23` | `tokens.css` (1 of 12) |
+| Pages site | [`groovemap-music.github.io` `public/brand/provenance.json`](https://github.com/groovemap-music/groovemap-music.github.io/blob/f570c8dcdc95da45255dcac8f9d2ba012a0c413a/public/brand/provenance.json) | `41be7cb` | `beb1fa23` | `site.webmanifest`, `tokens.css` (2 of 8) |
+| Graph Explorer | [`graph-explorer` `explore/static/brand/source.json`](https://github.com/groovemap-music/graph-explorer/blob/68621a943fbec535f321e609add9fa9377d31b0a/explore/static/brand/source.json) | `46763e4` | `92f0d76c` (current) | `site.webmanifest` (1 of 12) |
+| Operations Console | [`operations-console` `dashboard/static/brand/source.json`](https://github.com/groovemap-music/operations-console/blob/f52e8abb1f828fe08365a751bbc9888b40ac8999/dashboard/static/brand/source.json) | `41be7cb` | `beb1fa23` | `site.webmanifest`, `tokens.css` (2 of 12) |
 
 Token sets, oldest first. Each row is one `tokens.css`, identified by its SHA-256:
 

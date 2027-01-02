@@ -30,12 +30,12 @@ for (const { sourcePath, packagePath, expected } of sources) {
 const manifest = Buffer.from(`${JSON.stringify({ schema_version: 1, license: "MIT", files: manifestFiles }, null, 2)}\n`);
 expectedFiles.set("manifest.json", manifest);
 
-async function listFiles(directory) {
+async function listFiles(directory, base = directory) {
   const files = [];
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const path = join(directory, entry.name);
-    if (entry.isDirectory()) files.push(...await listFiles(path));
-    else if (entry.isFile()) files.push(relative(outputRoot, path));
+    if (entry.isDirectory()) files.push(...await listFiles(path, base));
+    else if (entry.isFile()) files.push(relative(base, path));
   }
   return files.sort();
 }
@@ -50,6 +50,17 @@ if (check) {
     const actual = await readFile(join(outputRoot, path));
     if (!actual.equals(expected)) throw new GateError(`Built design package differs: ${path}`);
   }
+  // The brand guide tells readers to copy brand/assets/ without building, so it must be the package's brand/ folder.
+  const assetsRoot = join(root, "brand", "assets");
+  const committed = (await listFiles(assetsRoot)).filter((path) => basename(path) !== ".DS_Store");
+  const packaged = await listFiles(join(outputRoot, "brand"));
+  const unmatched = [...committed.filter((path) => !packaged.includes(path)), ...packaged.filter((path) => !committed.includes(path))];
+  if (unmatched.length > 0) throw new GateError(`brand/assets/ and the package's brand/ hold different files: ${unmatched.join(", ")}`);
+  for (const path of packaged) {
+    const [source, copy] = await Promise.all([readFile(join(assetsRoot, path)), readFile(join(outputRoot, "brand", path))]);
+    if (!source.equals(copy)) throw new GateError(`brand/assets/${path} differs from the package's copy`);
+  }
+  console.log(`Verified that brand/assets/ and the package's brand/ hold the same ${packaged.length} files, byte for byte.`);
   console.log(`Verified a deterministic package containing ${manifestFiles.length} licensed files.`);
 } else {
   await rm(outputRoot, { recursive: true, force: true });

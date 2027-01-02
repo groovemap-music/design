@@ -89,7 +89,10 @@ const manifest = {
   name: tokens.brand.displayName,
   short_name: tokens.brand.displayName,
   description: tokens.brand.tagline,
+  // No `purpose`: it defaults to "any". The app icons have transparent rounded corners, so they are not "maskable".
   icons: [
+    { src: "/brand/app-icon-192.png", sizes: "192x192", type: "image/png" },
+    { src: "/brand/app-icon-512.png", sizes: "512x512", type: "image/png" },
     { src: "/brand/app-icon-192.svg", sizes: "192x192", type: "image/svg+xml" },
     { src: "/brand/app-icon-512.svg", sizes: "512x512", type: "image/svg+xml" },
   ],
