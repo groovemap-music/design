@@ -11,11 +11,10 @@ import {
   SPIKE_EVIDENCE_DOCUMENTS,
   SPIKE_EVIDENCE_SENTENCE,
   classifyDependencyFile,
-  countLockedPackages,
-  describeSpikeEvidence,
   inventoryDependencyFiles,
   validateDependencyBoundary,
   validateSpikeEvidenceDocuments,
+  validateSpikeFiles,
 } from "./dependency-boundary.mjs";
 import { ROOT } from "./tooling.mjs";
 
@@ -36,7 +35,7 @@ function git(directory, ...arguments_) {
 }
 
 test("dependency files are classified by name, and mise's root pins are not among them", () => {
-  assert.equal(classifyDependencyFile("docs/spikes/x/pyproject.toml"), "manifest");
+  assert.equal(classifyDependencyFile("services/api/pyproject.toml"), "manifest");
   assert.equal(classifyDependencyFile("services/requirements-dev.txt"), "manifest");
   assert.equal(classifyDependencyFile("docs/spikes/x/uv.lock"), "lockfile");
   assert.equal(classifyDependencyFile("web/package-lock.json"), "lockfile");
@@ -47,34 +46,25 @@ test("dependency files are classified by name, and mise's root pins are not amon
   assert.equal(classifyDependencyFile("docs/spikes/x/measure.py"), null);
 });
 
-test("lockfile package counts read uv and npm lockfiles", () => {
-  assert.equal(countLockedPackages("uv.lock", 'version = 1\n\n[[package]]\nname = "a"\n\n[[package]]\nname = "b"\n'), 2);
-  assert.equal(countLockedPackages("package-lock.json", JSON.stringify({ packages: { "": {}, "node_modules/a": {}, "node_modules/b": {} } })), 2);
-  assert.equal(countLockedPackages("yarn.lock", "a@1:\n"), null);
-});
-
-test("a dependency file outside docs/spikes/ fails the boundary, and spike files pass it", () => {
-  const inventory = inventoryDependencyFiles(["docs/spikes/x/uv.lock", "docs/spikes/x/pyproject.toml", "services/api/uv.lock", "README.md"], () => "[[package]]\n");
+test("a dependency file fails the boundary in any directory, docs/spikes/ included", () => {
+  const inventory = inventoryDependencyFiles(["services/api/uv.lock", "docs/spikes/x/uv.lock", "docs/spikes/x/pyproject.toml", "README.md"]);
   assert.deepEqual(
     inventory.map((entry) => entry.path),
     ["docs/spikes/x/pyproject.toml", "docs/spikes/x/uv.lock", "services/api/uv.lock"],
   );
   const errors = validateDependencyBoundary(inventory);
-  assert.equal(errors.length, 1);
-  assert.match(errors[0], /^services\/api\/uv\.lock is a lockfile outside docs\/spikes\//);
-  // A path that only starts with the spike directory's name is not inside it.
-  assert.equal(validateDependencyBoundary(inventoryDependencyFiles(["docs/spikes-old/uv.lock"], () => "")).length, 1);
+  assert.equal(errors.length, 3);
+  assert.match(errors[1], /^docs\/spikes\/x\/uv\.lock is a lockfile: the tracked tree has no third-party dependencies/);
 });
 
-test("the spike evidence is described with each lockfile's package count and the total", () => {
-  const lines = describeSpikeEvidence([
-    { path: "docs/spikes/a/Dockerfile", kind: "dockerfile" },
-    { path: "docs/spikes/a/uv.lock", kind: "lockfile", packages: 12 },
-    { path: "docs/spikes/b/uv.lock", kind: "lockfile", packages: 9 },
-  ]);
-  assert.match(lines[0], /3 dependency files under docs\/spikes\/ as archived spike evidence outside the gate/);
-  assert.ok(lines.includes("  docs/spikes/a/uv.lock (lockfile, 12 packages)"));
-  assert.equal(lines.at(-1), "The 2 spike lockfiles lock 21 packages in total.");
+test("docs/spikes/ accepts reports and results data, and rejects code of any type", () => {
+  const evidence = ["docs/spikes/x.md", "docs/spikes/x/results/eval.json", "docs/spikes/x/data/labels.tsv", "docs/spikes/x/figure.png"];
+  assert.deepEqual(validateSpikeFiles(evidence), []);
+  const code = ["run.py", "run.sh", "lib.mjs", "query.sql", "notebook.ipynb", "index.html", "main.rs", "Makefile", ".gitignore"].map((name) => `docs/spikes/x/${name}`);
+  assert.equal(validateSpikeFiles(code).length, code.length);
+  assert.match(validateSpikeFiles(code)[0], /^docs\/spikes\/x\/run\.py is not a report or results file/);
+  // Only docs/spikes/ is limited, and a dependency file is the boundary's to report.
+  assert.deepEqual(validateSpikeFiles(["scripts/run.py", "docs/spikes-old/run.py", "docs/spikes/x/uv.lock"]), []);
 });
 
 test("each document must carry the archived-evidence sentence, which may wrap", () => {
@@ -82,28 +72,18 @@ test("each document must carry the archived-evidence sentence, which may wrap", 
   assert.deepEqual(validateSpikeEvidenceDocuments(Object.fromEntries(SPIKE_EVIDENCE_DOCUMENTS.map((path) => [path, wrapped]))), []);
   const errors = validateSpikeEvidenceDocuments({ "docs/README.md": wrapped, "CONTRIBUTING.md": "Run just check." });
   assert.equal(errors.length, 1);
-  assert.match(errors[0], /^CONTRIBUTING\.md must say that spike code is archived evidence/);
+  assert.match(errors[0], /^CONTRIBUTING\.md must say that spike code is not kept in this tree/);
 });
 
-test("just audit scopes its zero-dependency claim to the root and lists every tracked spike lockfile with its count", () => {
+test("just audit passes on this tree and says what it verified", () => {
   const result = audit(ROOT);
   assert.equal(result.status, 0, result.stderr);
   const lines = result.stdout.split("\n");
-  // The old message claimed a repository-wide boundary while only looking at the root.
-  assert.ok(!result.stdout.includes("Verified the exact zero-dependency tool boundary."), result.stdout);
   assert.equal(lines[0], ROOT_MESSAGE);
-  const lockfiles = git(ROOT, "ls-files", "-z", "--", "*uv.lock").split("\0").filter(Boolean);
-  assert.ok(lockfiles.length > 0);
-  let total = 0;
-  for (const path of lockfiles) {
-    const packages = (readFileSync(join(ROOT, path), "utf8").match(/^\[\[package\]\]\s*$/gm) ?? []).length;
-    total += packages;
-    assert.ok(lines.includes(`  ${path} (lockfile, ${packages} packages)`), `${path} is missing from:\n${result.stdout}`);
-  }
-  assert.ok(lines.includes(`The ${lockfiles.length} spike lockfiles lock ${total} packages in total.`), result.stdout);
+  assert.match(lines[1], /no tracked directory holds a manifest, lockfile or Dockerfile, and that docs\/spikes\/ holds only reports and results data/);
 });
 
-test("in a copy of the tree, a tracked lockfile outside docs/spikes/ or a missing docs sentence fails just audit", () => {
+test("in a copy of the tree, a tracked lockfile, spike code or a missing docs sentence fails just audit", () => {
   const scratch = mkdtempSync(join(tmpdir(), "dependency-boundary-"));
   const skip = new Set([".git", ".build", "node_modules", "coverage"]);
   try {
@@ -118,14 +98,22 @@ test("in a copy of the tree, a tracked lockfile outside docs/spikes/ or a missin
     git(scratch, "add", "services/api/uv.lock");
     const sneaked = audit(scratch);
     assert.notEqual(sneaked.status, 0, sneaked.stdout);
-    assert.match(sneaked.stderr, /services\/api\/uv\.lock is a lockfile outside docs\/spikes\//);
+    assert.match(sneaked.stderr, /services\/api\/uv\.lock is a lockfile/);
     git(scratch, "rm", "--quiet", "--force", "services/api/uv.lock");
+
+    mkdirSync(join(scratch, "docs/spikes/gm-x"), { recursive: true });
+    writeFileSync(join(scratch, "docs/spikes/gm-x/run.py"), "print(1)\n", "utf8");
+    git(scratch, "add", "docs/spikes/gm-x/run.py");
+    const code = audit(scratch);
+    assert.notEqual(code.status, 0, code.stdout);
+    assert.match(code.stderr, /docs\/spikes\/gm-x\/run\.py is not a report or results file/);
+    git(scratch, "rm", "--quiet", "--force", "docs/spikes/gm-x/run.py");
 
     const contributing = join(scratch, "CONTRIBUTING.md");
     writeFileSync(contributing, readFileSync(contributing, "utf8").replace(SPIKE_EVIDENCE_SENTENCE, ""), "utf8");
     const undocumented = audit(scratch);
     assert.notEqual(undocumented.status, 0, undocumented.stdout);
-    assert.match(undocumented.stderr, /CONTRIBUTING\.md must say that spike code is archived evidence/);
+    assert.match(undocumented.stderr, /CONTRIBUTING\.md must say that spike code is not kept in this tree/);
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }

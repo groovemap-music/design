@@ -3,19 +3,22 @@
 // What `just audit` can truthfully claim about dependencies.
 //
 // The repository root's tools have no third-party package dependencies: mise pins every tool,
-// and no package manifest sits at the root. The spikes under docs/spikes/ are different: they
-// keep the manifests, lockfiles and Dockerfiles their measurements ran with, as archived
-// evidence. The gate does not lint, test or install that code, and Dependabot watches only
-// github-actions, so the audit lists those files rather than letting the root's claim cover them.
-// A dependency file anywhere else is shipped-tree code under the zero-dependency claim, and fails.
+// and no package manifest sits at the root. No other directory may hold a manifest, lockfile or
+// Dockerfile either. The spikes under docs/spikes/ keep their reports and the results data those
+// quote. Their code was removed, because no check covered it and nobody updated its lockfiles,
+// and it stays readable in git history at the commit each report links.
 
 import { posix } from "node:path";
 
 export const SPIKE_ROOT = "docs/spikes/";
 
+// The only file types docs/spikes/ may hold: write-ups, results tables and figures. Anything else,
+// including a type nobody has thought of yet, is treated as code.
+export const SPIKE_EVIDENCE_EXTENSIONS = [".csv", ".json", ".md", ".png", ".svg", ".tsv", ".txt"];
+
 // The sentence the docs must carry, matched with whitespace collapsed so it can wrap.
 export const SPIKE_EVIDENCE_SENTENCE =
-  "Spike code under `docs/spikes/` is archived evidence: it is not linted, tested or dependency-monitored, and `just audit` lists its manifests, lockfiles and Dockerfiles without auditing them.";
+  "Files under `docs/spikes/` are the reports of closed spikes and the results data they quote: the code is not kept in this tree, and `just audit` fails on a code or dependency file there.";
 
 // The documents that must say so: the spikes' index and the contributor guide.
 export const SPIKE_EVIDENCE_DOCUMENTS = ["docs/README.md", "CONTRIBUTING.md"];
@@ -62,52 +65,30 @@ export function classifyDependencyFile(path) {
   return null;
 }
 
-// The number of packages a lockfile locks, or null when its format is not one this reads.
-export function countLockedPackages(path, contents) {
-  const name = posix.basename(path);
-  if (["uv.lock", "poetry.lock", "pdm.lock", "Cargo.lock"].includes(name)) return (contents.match(/^\[\[package\]\]\s*$/gm) ?? []).length;
-  if (name === "package-lock.json" || name === "npm-shrinkwrap.json") {
-    const packages = JSON.parse(contents).packages ?? {};
-    return Object.keys(packages).filter((key) => key !== "").length;
-  }
-  return null;
-}
-
-// Every dependency file among the tracked paths, with each lockfile's package count.
-export function inventoryDependencyFiles(paths, readContents) {
+// Every dependency file among the tracked paths.
+export function inventoryDependencyFiles(paths) {
   return paths
     .map((path) => ({ path, kind: classifyDependencyFile(path) }))
     .filter((entry) => entry.kind !== null)
-    .map((entry) => (entry.kind === "lockfile" ? { ...entry, packages: countLockedPackages(entry.path, readContents(entry.path)) } : entry))
     .sort((left, right) => (left.path < right.path ? -1 : left.path > right.path ? 1 : 0));
 }
 
 export function validateDependencyBoundary(inventory) {
-  return inventory
-    .filter((entry) => !entry.path.startsWith(SPIKE_ROOT))
-    .map((entry) => `${entry.path} is a ${entry.kind} outside ${SPIKE_ROOT}: the shipped tree has no third-party dependencies, so this needs an audit policy, or belongs in a spike`);
+  return inventory.map((entry) => `${entry.path} is a ${entry.kind}: the tracked tree has no third-party dependencies, so this needs an audit policy`);
+}
+
+// Spike code must not come back under docs/spikes/. Dependency files are reported by the boundary above.
+export function validateSpikeFiles(paths) {
+  return paths
+    .filter((path) => path.startsWith(SPIKE_ROOT) && classifyDependencyFile(path) === null && !SPIKE_EVIDENCE_EXTENSIONS.includes(posix.extname(path)))
+    .map((path) => `${path} is not a report or results file (${SPIKE_EVIDENCE_EXTENSIONS.join(", ")}): keep spike code out of this tree and link the commit that holds it`);
 }
 
 export function validateSpikeEvidenceDocuments(documents) {
   const sentence = collapse(SPIKE_EVIDENCE_SENTENCE);
   return SPIKE_EVIDENCE_DOCUMENTS.filter((path) => !collapse(documents[path] ?? "").includes(sentence)).map(
-    (path) => `${path} must say that spike code is archived evidence outside the gate: "${SPIKE_EVIDENCE_SENTENCE}"`,
+    (path) => `${path} must say that spike code is not kept in this tree: "${SPIKE_EVIDENCE_SENTENCE}"`,
   );
-}
-
-export function describeSpikeEvidence(inventory) {
-  const spikes = inventory.filter((entry) => entry.path.startsWith(SPIKE_ROOT));
-  const lockfiles = spikes.filter((entry) => entry.kind === "lockfile");
-  const total = lockfiles.reduce((sum, entry) => sum + (entry.packages ?? 0), 0);
-  const lines = [
-    `Listed ${spikes.length} dependency files under ${SPIKE_ROOT} as archived spike evidence outside the gate: not linted, tested, installed or dependency-monitored.`,
-  ];
-  for (const entry of spikes) {
-    const detail = entry.kind !== "lockfile" ? entry.kind : entry.packages === null ? "lockfile, package count not read" : `lockfile, ${entry.packages} packages`;
-    lines.push(`  ${entry.path} (${detail})`);
-  }
-  lines.push(`The ${lockfiles.length} spike lockfiles lock ${total} packages in total.`);
-  return lines;
 }
 
 function collapse(text) {

@@ -1,5 +1,7 @@
 # Measurement for gm-design-ey3.1: UPC-A and EAN-13 forms of one GTIN
 
+The script this page describes was removed from this tree; read or run it at [`docs/spikes/gm-design-ey3.1/` in commit `36db27b`](https://github.com/groovemap-music/design/tree/36db27b72efa0685086f24a7561fff39b3710d28/docs/spikes/gm-design-ey3.1).
+
 This is throwaway code behind the measurement in
 [ADR 0011's second 2026-09-25 amendment](../../adr/0011-catalog-identifiers-and-manufacturing-credits.md#2026-09-25-upc-a-and-ean-13-are-one-gtin-at-lookup-no-alias-is-re-keyed).
 It is not a product package, and no GrooveMap service depends on it. It prints aggregate counts

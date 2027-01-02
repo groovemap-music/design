@@ -30,16 +30,17 @@ function tree(files, { scripts = false } = {}) {
 
 const HEADER = "// SPDX-License-Identifier: MIT\n";
 
-test("source files come from git ls-files and leave out the spike evidence", () => {
+test("source files come from git ls-files, whatever directory they are in", () => {
   const root = tree({
     "scripts/new-tool.mjs": HEADER,
     "scripts/new_tool.py": "#!/usr/bin/env python3\n# SPDX-License-Identifier: MIT\n",
     "docs/spikes/gm-x/scripts/run.py": "print(1)\n",
+    "docs/spikes/gm-x/results/eval.json": "{}\n",
     "docs/README.md": "text\n",
     Justfile: "# SPDX-License-Identifier: MIT\n",
   });
-  assert.deepEqual(sourceFiles(root).sort(), ["Justfile", "scripts/new-tool.mjs", "scripts/new_tool.py"]);
-  assert.equal(isSourceFile("docs/spikes/gm-x/package.mjs"), false);
+  assert.deepEqual(sourceFiles(root).sort(), ["Justfile", "docs/spikes/gm-x/scripts/run.py", "scripts/new-tool.mjs", "scripts/new_tool.py"]);
+  assert.equal(isSourceFile("docs/spikes/gm-x/results/eval.json"), false);
 });
 
 test("a new script without the licence header fails the licence check, and a header on line 2 passes", () => {
@@ -78,7 +79,7 @@ test("a missing, gapped or absent required group is reported, and a complete one
   assert.match(requiredGroupProblems(complete.filter((path) => !path.includes("event-fit"))).join("\n"), /no tracked event-fit fixtures/);
 });
 
-test("lint reports a syntax error in a tracked file of each kind and skips spike files", () => {
+test("lint reports a syntax error in a tracked file of each kind, in any directory", () => {
   const root = tree({
     "scripts/ok.mjs": HEADER + "export const a = 1;\n",
     "scripts/broken.mjs": HEADER + "export const = ;\n",
@@ -87,8 +88,8 @@ test("lint reports a syntax error in a tracked file of each kind and skips spike
     "docs/spikes/gm-x/broken.py": "def (:\n",
   });
   const { checked, problems } = lintProblems(root);
-  assert.equal(checked, 4);
-  assert.deepEqual(problems.map((line) => line.split(":")[0]).sort(), ["scripts/broken.mjs", "scripts/broken.py", "scripts/broken.sh"]);
+  assert.equal(checked, 5);
+  assert.deepEqual(problems.map((line) => line.split(":")[0]).sort(), ["docs/spikes/gm-x/broken.py", "scripts/broken.mjs", "scripts/broken.py", "scripts/broken.sh"]);
 });
 
 test("the required list fails a deleted audit or ADR and an unlisted ADR until it is synced", () => {
@@ -101,7 +102,7 @@ test("the required list fails a deleted audit or ADR and an unlisted ADR until i
     "docs/audits/other-2026-11-10.md": "o\n",
     "taxonomy/events/v1/fixtures/event-fit-shown.json": "{}\n",
     "scripts/tool.mjs": HEADER,
-    "docs/spikes/gm-x/scripts/run.py": "x\n",
+    "docs/spikes/gm-x/report.md": "x\n",
   };
   const git = (root, ...args) => spawnSync("git", args, { cwd: root });
   const root = tree(files);

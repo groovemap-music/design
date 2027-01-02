@@ -1,5 +1,7 @@
 # Spike: concept D's ledger bar on real months, from the MusicBrainz full export
 
+Code: removed from this tree; read it at [`docs/spikes/gm-design-6b8u/` in commit `36db27b`](https://github.com/groovemap-music/design/tree/36db27b72efa0685086f24a7561fff39b3710d28/docs/spikes/gm-design-6b8u).
+
 Status: **GO** for concept D's history-only ledger. The maintainer decided it on
 2026-10-23: "Please do not DEFER D. Let's change that to a GO". The rule fixed in advance
 now agrees, because proxy 2 passed its binding out-of-sample check on 2026-10-24

@@ -103,8 +103,7 @@ license-check:
     {{tool}} node scripts/validate.mjs --license
 
 # The repository root's tools have zero third-party dependencies; fail if that changes without an audit policy.
-# Also list every manifest, lockfile and Dockerfile under docs/spikes/ as archived evidence outside the gate
-# (not linted, tested or dependency-monitored), and fail if one appears anywhere else in the tracked tree.
+# Also fail on a manifest, lockfile or Dockerfile anywhere in the tracked tree, and on code under docs/spikes/.
 audit:
     {{tool}} node scripts/validate.mjs --dependencies
 

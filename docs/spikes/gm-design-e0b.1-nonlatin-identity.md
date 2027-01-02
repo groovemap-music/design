@@ -1,5 +1,7 @@
 # Spike: non-Latin candidate recall with a realistic candidate pool
 
+Code: removed from this tree; read it at [`docs/spikes/gm-design-e0b.1/` in commit `36db27b`](https://github.com/groovemap-music/design/tree/36db27b72efa0685086f24a7561fff39b3710d28/docs/spikes/gm-design-e0b.1).
+
 - Bead: gm-design-e0b.1 (child of epic gm-design-e0b, "Spike non-Latin identity candidates
   against a realistic pool")
 - Provenance: spike epic gm-design-chw, ADR 0013 ("Identity candidates: not adopted now, not

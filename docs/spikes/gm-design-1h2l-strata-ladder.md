@@ -1,5 +1,7 @@
 # Spike: the credit, master, release ladder and a strata route on Neo4j
 
+Code: removed from this tree; read it at [`docs/spikes/gm-design-1h2l/` in commit `36db27b`](https://github.com/groovemap-music/design/tree/36db27b72efa0685086f24a7561fff39b3710d28/docs/spikes/gm-design-1h2l).
+
 Status: **GO, with conditions**. The catalog fits the ladder if masterless releases and
 undated releases get lanes of their own. Collector state is observed from Discogs only,
 so the view displays it and cannot change it. Latency was measured read-only on the
@@ -215,8 +217,8 @@ sibling path has no index to use today.
 GrooveMap has never been deployed, so there is no GrooveMap data to count. The
 predecessor holds one user's synced collection and wantlist. On the predecessor schema,
 measured read-only with
-[`collector_time_predecessor.sql`](gm-design-1h2l/scripts/collector_time_predecessor.sql)
-and [`predecessor_checks.cypher`](gm-design-1h2l/scripts/predecessor_checks.cypher):
+[`collector_time_predecessor.sql`](https://github.com/groovemap-music/design/blob/36db27b72efa0685086f24a7561fff39b3710d28/docs/spikes/gm-design-1h2l/scripts/collector_time_predecessor.sql)
+and [`predecessor_checks.cypher`](https://github.com/groovemap-music/design/blob/36db27b72efa0685086f24a7561fff39b3710d28/docs/spikes/gm-design-1h2l/scripts/predecessor_checks.cypher):
 
 | Predecessor (1 user, 4 syncs between 2026-05-25 and 2026-06-08) | Rows | With `date_added` | `date_added` on or before `created_at` |
 | --- | ---: | ---: | ---: |
@@ -231,7 +233,7 @@ coverage rate for a population. The 6 collection rows without an edge are releas
 missing from that graph, because the sync's Neo4j write is `MATCH (r:Release ...)` and
 skips a release the graph lacks.
 
-[`collector_time.sql`](gm-design-1h2l/scripts/collector_time.sql) is the same check
+[`collector_time.sql`](https://github.com/groovemap-music/design/blob/36db27b72efa0685086f24a7561fff39b3710d28/docs/spikes/gm-design-1h2l/scripts/collector_time.sql) is the same check
 against GrooveMap's schema, for the first deployment to run. What the code does with
 the field:
 
@@ -292,7 +294,7 @@ transitions. A MusicBrainz-only release node shows no collector state.
 GrooveMap has never been deployed, so the measurement ran read-only on the predecessor
 system's full graph. It ran inside one cypher-shell session per band, in READ mode,
 through a wrapper that never exposes a credential
-([`latency_shell.py`](gm-design-1h2l/scripts/latency_shell.py)). Each statement times
+([`latency_shell.py`](https://github.com/groovemap-music/design/blob/36db27b72efa0685086f24a7561fff39b3710d28/docs/spikes/gm-design-1h2l/scripts/latency_shell.py)). Each statement times
 itself on the server: `datetime.realtime()` is read before the query and again after
 every row has been produced. The artists are the first 30 of each band's seeded sample
 from the dump (all 10 for the largest), each run once (run 0) and then 5 more times.
@@ -373,7 +375,7 @@ What this shows:
   same, or a precomputed per-artist master summary.
 - The same cypher was checked for correctness against a throwaway, empty Neo4j
   2026.07.1 loaded with an invented graph
-  ([`tests/test_cypher.py`](gm-design-1h2l/tests/test_cypher.py)). It returns one row per
+  ([`tests/test_cypher.py`](https://github.com/groovemap-music/design/blob/36db27b72efa0685086f24a7561fff39b3710d28/docs/spikes/gm-design-1h2l/tests/test_cypher.py)). It returns one row per
   master plus one for masterless releases, and the caller's `COLLECTED` and `WANTS`
   marks with `date_added`.
 
@@ -416,7 +418,7 @@ GET /api/strata/artist/{artist_id}?budget=3/12/16&focus=&before_year=&as_of=
     decade.
   - Every entry names a parent on the plane above, so hulls nest. Release and master
     counts are conserved across nodes and aggregates. Both properties are pinned by
-    [`tests/test_payload.py`](gm-design-1h2l/tests/test_payload.py).
+    [`tests/test_payload.py`](https://github.com/groovemap-music/design/blob/36db27b72efa0685086f24a7561fff39b3710d28/docs/spikes/gm-design-1h2l/tests/test_payload.py).
 
 An example with invented ids and placeholder strings, trimmed: masters 502 to 504 and
 their release aggregates are left out. `states` and `state` are present only for a
@@ -530,9 +532,9 @@ still reads every release of the root before it folds them (section 5).
      in `database-schema`.
    - Personnel edges key on bare roles or `CREDITED_ON.category`, never on raw role
      strings.
-   - M2 repeats [`latency.py`](gm-design-1h2l/scripts/latency.py) on the first deployed
+   - M2 repeats [`latency.py`](https://github.com/groovemap-music/design/blob/36db27b72efa0685086f24a7561fff39b3710d28/docs/spikes/gm-design-1h2l/scripts/latency.py) on the first deployed
      environment, which will hold the placeholder roots at full size, and runs
-     [`collector_time.sql`](gm-design-1h2l/scripts/collector_time.sql) there once real
+     [`collector_time.sql`](https://github.com/groovemap-music/design/blob/36db27b72efa0685086f24a7561fff39b3710d28/docs/spikes/gm-design-1h2l/scripts/collector_time.sql) there once real
      users have synced.
    - The upsert should keep a recorded `date_added` when a sync arrives without one
      (`COALESCE`, as it does for `formats`). Today it erases the value.

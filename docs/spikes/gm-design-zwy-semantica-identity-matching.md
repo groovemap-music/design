@@ -1,5 +1,7 @@
 # Spike: Semantica for cross-catalog release-edition matching
 
+Code: removed from this tree; read it at [`docs/spikes/gm-design-zwy/` in commit `36db27b`](https://github.com/groovemap-music/design/tree/36db27b72efa0685086f24a7561fff39b3710d28/docs/spikes/gm-design-zwy).
+
 Status: NO-GO for a Semantica component. Keep deterministic matching and make the
 ownership decision below before any matcher is built.  
 Evidence date: 2026-09-24  

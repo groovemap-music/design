@@ -1,8 +1,8 @@
 # Spike: MusicBrainz tags onto the Discogs genre/style tree
 
-Archived evidence, received from the MusicBrainz graph enricher service repository. It is
-not repository tooling: `just check` does not lint, test, license-scan or dependency-audit
-anything under `docs/spikes/`.
+The code, tests and model response caches this page describes were removed from this tree; read or run them at [`docs/spikes/mb-tag-mapping/` in commit `36db27b`](https://github.com/groovemap-music/design/tree/36db27b72efa0685086f24a7561fff39b3710d28/docs/spikes/mb-tag-mapping). Only the write-up, the sample and input data, and the results stay here.
+
+Evidence received from the MusicBrainz graph enricher service repository.
 
 **Verdict: GO for an offline reviewed lookup.** The write-up is
 [`docs/tag-mapping-spike.md`](docs/tag-mapping-spike.md). The lookup it produced is

@@ -1,5 +1,7 @@
 # Spike: identity history for concept D's ledger, without edition candidates
 
+Code: removed from this tree; read it at [`docs/spikes/gm-design-loj9/` in commit `36db27b`](https://github.com/groovemap-music/design/tree/36db27b72efa0685086f24a7561fff39b3710d28/docs/spikes/gm-design-loj9).
+
 Status: **DEFER**. GrooveMap has never been deployed, so its history was predicted by
 replaying the identity jobs over real dumps. One cycle after the first load, the replay
 gives 1,204 release re-attachments. It gives only **743** works whose evented editions

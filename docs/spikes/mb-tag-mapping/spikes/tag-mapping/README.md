@@ -1,5 +1,7 @@
 # Spike harness: MusicBrainz tags onto the Discogs genre/style tree
 
+The code, tests and model response caches this page describes were removed from this tree; read or run them at [`docs/spikes/mb-tag-mapping/` in commit `36db27b`](https://github.com/groovemap-music/design/tree/36db27b72efa0685086f24a7561fff39b3710d28/docs/spikes/mb-tag-mapping). Only the write-up, the sample and input data, and the results stay here.
+
 Throwaway code for bead `gm-musicbrainz-graph-enricher-569`. The write-up is
 [docs/tag-mapping-spike.md](../../docs/tag-mapping-spike.md). Nothing here is imported by
 `brainzgraphinator`, and the wheel ships only that package. No production path calls a model.

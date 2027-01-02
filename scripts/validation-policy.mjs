@@ -1975,7 +1975,7 @@ function linkedPaths(markdown, fromDirectory) {
 
 // Every ADR and spike must be reachable from docs/README.md, and every top-level directory must own a row
 // in README.md's "What lives here" table. Deleting an index line or a row must fail `just check`.
-export function validateDocumentationIndex({ docsReadme, readme, adrFiles, spikeDirectories, topLevelDirectories }) {
+export function validateDocumentationIndex({ docsReadme, readme, adrFiles, spikeDirectories, spikeReports, topLevelDirectories }) {
   const errors = [];
   const docsLinks = linkedPaths(docsReadme, "docs");
   for (const file of adrFiles) {
@@ -1983,9 +1983,13 @@ export function validateDocumentationIndex({ docsReadme, readme, adrFiles, spike
   }
   for (const directory of spikeDirectories) {
     const prefix = `docs/spikes/${directory}`;
-    // A spike directory holds the code behind a report, written as docs/spikes/<directory>-<title>.md.
+    // A spike directory holds the results data behind a report, written as docs/spikes/<directory>-<title>.md.
     const linked = [...docsLinks].some((target) => target === prefix || target.startsWith(`${prefix}/`) || target.startsWith(`${prefix}-`));
     if (!linked) errors.push(`docs/README.md does not link docs/spikes/${directory}/`);
+  }
+  // A report whose spike kept no results has no directory, so each report is also checked by name.
+  for (const file of spikeReports) {
+    if (!docsLinks.has(`docs/spikes/${file}`)) errors.push(`docs/README.md does not link docs/spikes/${file}`);
   }
   const section = readme.split(/^## What lives here\s*$/m)[1]?.split(/^## /m)[0];
   if (section === undefined) return [...errors, "README.md has no 'What lives here' section"];

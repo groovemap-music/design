@@ -129,7 +129,7 @@
         { "repository": "python-libraries", "kind": "provides-vocabulary-to" }
       ],
       "homepage": "https://groovemap.music/",
-      "languages": ["CSS", "Cypher", "Dockerfile", "HTML", "JavaScript", "JSON", "Just", "Markdown", "Python", "Shell", "SQL", "SVG", "TOML", "TSV", "XML", "YAML"],
+      "languages": ["CSS", "HTML", "JavaScript", "JSON", "Just", "Markdown", "Python", "Shell", "SVG", "TOML", "TSV", "YAML"],
       "topics": ["architecture", "branding", "design-system", "groovemap"],
       "license": "MIT",
       "commercial_license_available": false,

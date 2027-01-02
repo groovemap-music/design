@@ -43,10 +43,10 @@ import {
 } from "./validation-policy.mjs";
 import {
   SPIKE_EVIDENCE_DOCUMENTS,
-  describeSpikeEvidence,
   inventoryDependencyFiles,
   validateDependencyBoundary,
   validateSpikeEvidenceDocuments,
+  validateSpikeFiles,
 } from "./dependency-boundary.mjs";
 import { validateControlBytes } from "./control-bytes.mjs";
 import { GateError, ROOT, runGate, sha256 } from "./tooling.mjs";
@@ -524,20 +524,19 @@ function checkDependencies() {
   for (const path of ["package.json", "package-lock.json", "pyproject.toml", "uv.lock", "Cargo.toml", "Cargo.lock"]) {
     requireCondition(!existsSync(resolve(ROOT, path)), `unexpected dependency manifest requires an audit policy: ${path}`);
   }
-  // The root claim covers the root only. Every other dependency file in the tracked tree must be
-  // archived spike evidence under docs/spikes/, and the docs must say that the gate skips it.
-  const inventory = inventoryDependencyFiles(
-    trackedFiles().map((path) => relative(ROOT, path).split(sep).join("/")),
-    (path) => readFileSync(resolve(ROOT, path), "utf8"),
-  );
-  const boundaryErrors = validateDependencyBoundary(inventory);
+  // No other directory may hold a dependency file either, and docs/spikes/ may hold only reports and
+  // the results data they quote, which the docs must say.
+  const paths = trackedFiles().map((path) => relative(ROOT, path).split(sep).join("/"));
+  const boundaryErrors = validateDependencyBoundary(inventoryDependencyFiles(paths));
   requireCondition(boundaryErrors.length === 0, `dependency boundary:\n- ${boundaryErrors.join("\n- ")}`);
+  const spikeErrors = validateSpikeFiles(paths);
+  requireCondition(spikeErrors.length === 0, `spike evidence files:\n- ${spikeErrors.join("\n- ")}`);
   const documentErrors = validateSpikeEvidenceDocuments(
     Object.fromEntries(SPIKE_EVIDENCE_DOCUMENTS.map((path) => [path, readFileSync(resolve(ROOT, path), "utf8")])),
   );
   requireCondition(documentErrors.length === 0, `spike evidence documents:\n- ${documentErrors.join("\n- ")}`);
   console.log("Verified that the repository root's tools have zero third-party dependencies: mise pins every tool, and no package manifest sits at the root.");
-  for (const line of describeSpikeEvidence(inventory)) console.log(line);
+  console.log("Verified that no tracked directory holds a manifest, lockfile or Dockerfile, and that docs/spikes/ holds only reports and results data.");
 }
 
 function checkControlBytes() {
@@ -562,6 +561,7 @@ function checkDocumentationIndex() {
     readme: readFileSync(resolve(ROOT, "README.md"), "utf8"),
     adrFiles: names("docs/adr", (entry) => entry.isFile() && entry.name.endsWith(".md")),
     spikeDirectories: names("docs/spikes", (entry) => entry.isDirectory()),
+    spikeReports: names("docs/spikes", (entry) => entry.isFile() && /^gm-design-.*\.md$/.test(entry.name)),
     topLevelDirectories: trackedTopLevelDirectories(),
   });
   requireCondition(errors.length === 0, `documentation index:\n- ${errors.join("\n- ")}`);

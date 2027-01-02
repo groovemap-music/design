@@ -1,5 +1,7 @@
 # Spike: genre and style lifecycles and taste projection for Strata concepts B and C
 
+Code: removed from this tree; read it at [`docs/spikes/gm-design-4804/` in commit `36db27b`](https://github.com/groovemap-music/design/tree/36db27b72efa0685086f24a7561fff39b3710d28/docs/spikes/gm-design-4804).
+
 Status: **B GO**, under the conditions in its Recommendation. **C NO-GO as mocked up.**
 Only three of the five Fit components, plus style-level novelty, can be drawn on the
 atlas without inventing positions.  

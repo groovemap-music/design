@@ -10,14 +10,6 @@ import { spawnSync } from "node:child_process";
 export const SOURCE_EXTENSIONS = [".mjs", ".js", ".py", ".sh"];
 export const SOURCE_NAMES = ["Justfile"];
 
-// The only files a source pattern matches but the repository's own checks must not cover. Each entry says why.
-export const SOURCE_EXCLUSIONS = [
-  {
-    prefix: "docs/spikes/",
-    reason: "frozen evidence from closed spikes, each with its own dependency files and Python or Node environment; they are not repository tooling and must not pull those dependencies into lint",
-  },
-];
-
 export const LICENSE_MARKER = "SPDX-License-Identifier: MIT";
 // The marker sits in a leading comment: line 1, or line 2 under a shebang.
 export const LICENSE_HEADER_LINES = 3;
@@ -29,12 +21,7 @@ export function trackedPaths(root) {
   return result.stdout.split("\0").filter(Boolean);
 }
 
-export function isExcluded(path) {
-  return SOURCE_EXCLUSIONS.some((rule) => path.startsWith(rule.prefix));
-}
-
 export function isSourceFile(path) {
-  if (isExcluded(path)) return false;
   return SOURCE_NAMES.includes(path) || SOURCE_EXTENSIONS.some((extension) => path.endsWith(extension));
 }
 
@@ -90,7 +77,7 @@ export function readRequiredList(root) {
 }
 
 export function groupMembers(paths) {
-  return paths.filter((path) => !isExcluded(path) && REQUIRED_GROUPS.some((group) => group.pattern.test(path)));
+  return paths.filter((path) => REQUIRED_GROUPS.some((group) => group.pattern.test(path)));
 }
 
 export function requiredListProblems(root) {

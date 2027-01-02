@@ -1,5 +1,7 @@
 # Spike: name-embedding candidate recall for MusicBrainz-Discogs identity
 
+Code: removed from this tree; read it at [`docs/spikes/gm-design-chw.3/` in commit `36db27b`](https://github.com/groovemap-music/design/tree/36db27b72efa0685086f24a7561fff39b3710d28/docs/spikes/gm-design-chw.3).
+
 - Bead: gm-design-chw.3 (child of epic gm-design-chw, "Spike vector search in PostgreSQL 19 with pgvector")
 - Related: gm-design-zwy ("Evaluate Semantica for cross-catalog identity matching") — still OPEN/unclaimed as of
   this run, so there was no labelled-pairs set or deterministic baseline to reuse yet (see Recommendation).
