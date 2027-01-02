@@ -51,6 +51,26 @@ test("tag-review-merge on a missing file prints one error line and exits 1", () 
   assert.match(result.stderr.trim(), /^error: cannot read \/nonexistent\.json: ENOENT$/);
 });
 
+test("a missing folder is named, never reported as a missing git", () => {
+  const missing = join(scratch, "no-such-folder");
+  for (const script of ["brand-consumers.mjs", "vocabulary-consumers.mjs"]) {
+    const result = spawnSync(process.execPath, [join(SCRIPTS, script), "--refresh", "--checkouts", missing], { encoding: "utf8", env });
+    assert.equal(result.status, 1, script);
+    assert.match(result.stderr.trim(), new RegExp(`^error: no checkout at ${missing}/[^/\\n]+$`), script);
+  }
+});
+
+test("an output path in a missing folder is one error line that names it", () => {
+  const missing = join(scratch, "no-such-folder", "out.json");
+  const v1 = join(SCRIPTS, "..", "taxonomy/mb-tag-genre/v1");
+  const drift = spawnSync(process.execPath, [join(SCRIPTS, "mb-tag-drift.mjs"), "--lookup", join(v1, "mb-tag-genre.json"), "--new-tree", join(v1, "discogs-genre-tree.json"), "--out", missing], { encoding: "utf8", env });
+  assert.equal(drift.status, 2);
+  assert.match(drift.stderr.trim(), new RegExp(`^error: cannot write ${missing}: ENOENT[^\\n]*$`));
+  const review = spawnSync(process.execPath, [join(SCRIPTS, "mb-tag-review.mjs"), "build", "--data", missing], { encoding: "utf8", env });
+  assert.equal(review.status, 1);
+  assert.equal(review.stderr.trim(), `error: cannot write ${missing}: ENOENT`);
+});
+
 test("runGate reports a GateError as one line and exit code 1", () => {
   const written = [];
   const original = console.error;
