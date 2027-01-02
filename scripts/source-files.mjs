@@ -86,15 +86,16 @@ export function requiredListProblems(root) {
   const problems = listed.filter((path) => !existsSync(resolve(root, path))).map((path) => `required file is missing: ${path}`);
   const known = new Set(listed);
   for (const path of groupMembers(tracked)) {
-    if (!known.has(path)) problems.push(`tracked file is not in ${REQUIRED_LIST}: ${path} (run \`just sync-required-files\` and review the change)`);
+    if (!known.has(path)) problems.push(`tracked file is not in ${REQUIRED_LIST}: ${path} (run \`just ${path.startsWith("taxonomy/") ? "vocab-sync" : "sync-required-files"}\` and review the change)`);
   }
   problems.push(...requiredGroupProblems(tracked).map((problem) => `required group is incomplete: ${problem}`));
   return problems;
 }
 
-// The list as it should be committed: every listed file no group covers, plus every tracked group member, sorted.
-export function syncedRequiredList(root) {
+// The list as it should be committed: every listed file no group covers, plus every group member that is tracked or in
+// `added` (files about to be tracked), sorted.
+export function syncedRequiredList(root, added = []) {
   const covers = (path) => REQUIRED_GROUPS.some((group) => group.pattern.test(path));
   const anchors = readRequiredList(root).filter((path) => !covers(path));
-  return [...new Set([...anchors, ...groupMembers(trackedPaths(root))])].sort();
+  return [...new Set([...anchors, ...groupMembers([...trackedPaths(root), ...added])])].sort();
 }

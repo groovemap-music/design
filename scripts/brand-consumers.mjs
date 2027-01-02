@@ -8,7 +8,8 @@
 //
 //   node scripts/brand-consumers.mjs --check     offline: validate the record against the current assets and require
 //                                               the guide's generated section to match it (run by `just brand`)
-//   node scripts/brand-consumers.mjs --write     offline: rewrite the guide's generated section from the record
+//   node scripts/brand-consumers.mjs --write     offline: rewrite the guide's generated section from the record,
+//                                               and the asset counts in README.md and the guide from assets.sha256
 //   node scripts/brand-consumers.mjs --refresh --checkouts <dir> [--ref origin/main] [--date YYYY-MM-DD]
 //                                               re-read every consumer's source record from <dir>/<repository> at
 //                                               <ref> with `git show` (fetch those checkouts first; this never
@@ -42,16 +43,16 @@ const ASSET_NAME = /^[a-z0-9.-]+$/;
 const FORMATS = new Set(["provenance", "source"]);
 const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 
-const short = (commit) => commit.slice(0, 7);
+export const short = (commit) => commit.slice(0, 7);
 const count = (n) => NUMBER_WORDS[n] ?? String(n);
 const plural = (n, word) => `${count(n)} ${word}${n === 1 ? "" : "s"}`;
-const code = (value) => `\`${value}\``;
+export const code = (value) => `\`${value}\``;
 
 function byCodePoint(left, right) {
   return left < right ? -1 : left > right ? 1 : 0;
 }
 
-function list(items) {
+export function list(items) {
   if (items.length <= 1) return items.join("");
   if (items.length === 2) return `${items[0]} and ${items[1]}`;
   return `${items.slice(0, -1).join(", ")}, and ${items.at(-1)}`;
@@ -268,17 +269,18 @@ export function renderConsumerSection(record, current) {
   return lines.join("\n");
 }
 
-export function extractGeneratedSection(guide) {
-  const begin = guide.indexOf(BEGIN_MARKER);
-  const end = guide.indexOf(END_MARKER);
+// Also used for the vocabulary READMEs, with their own markers.
+export function extractGeneratedSection(guide, beginMarker = BEGIN_MARKER, endMarker = END_MARKER) {
+  const begin = guide.indexOf(beginMarker);
+  const end = guide.indexOf(endMarker);
   if (begin === -1 || end === -1 || end < begin) return null;
-  if (guide.indexOf(BEGIN_MARKER, begin + 1) !== -1 || guide.indexOf(END_MARKER, end + 1) !== -1) return null;
-  return { begin, end: end + END_MARKER.length, text: guide.slice(begin, end + END_MARKER.length) };
+  if (guide.indexOf(beginMarker, begin + 1) !== -1 || guide.indexOf(endMarker, end + 1) !== -1) return null;
+  return { begin, end: end + endMarker.length, text: guide.slice(begin, end + endMarker.length) };
 }
 
-export function replaceGeneratedSection(guide, section) {
-  const existing = extractGeneratedSection(guide);
-  if (!existing) throw new GateError(`${GUIDE_PATH} must contain exactly one generated consumer-pin section between its markers`);
+export function replaceGeneratedSection(guide, section, { begin = BEGIN_MARKER, end = END_MARKER, path = GUIDE_PATH } = {}) {
+  const existing = extractGeneratedSection(guide, begin, end);
+  if (!existing) throw new GateError(`${path} must contain exactly one generated consumer-pin section between its markers`);
   return `${guide.slice(0, existing.begin)}${section}${guide.slice(existing.end)}`;
 }
 
@@ -300,6 +302,28 @@ export function validateGuide(guide, record, current) {
   return errors;
 }
 
+// The documents that state how many assets the brand has, and the markers the numbers sit between:
+// <!-- brand-count:total -->19<!-- /brand-count -->. The numbers come from brand/assets.sha256.
+export const COUNT_DOCUMENTS = ["README.md", GUIDE_PATH];
+const COUNT_MARKER = /(<!-- brand-count:([a-z]+) -->)([^<]*)(<!-- \/brand-count -->)/g;
+
+export function brandCounts(assets) {
+  const names = Object.keys(assets);
+  const raster = names.filter((name) => /\.(?:png|ico)$/.test(name)).length;
+  return { total: names.length, source: names.length - raster, raster };
+}
+
+export function replaceBrandCounts(text, counts, path) {
+  let found = 0;
+  const updated = text.replace(COUNT_MARKER, (_, open, name, __, close) => {
+    if (!Object.hasOwn(counts, name)) throw new GateError(`${path} names an unknown brand count: ${name}`);
+    found += 1;
+    return `${open}${counts[name]}${close}`;
+  });
+  if (found === 0) throw new GateError(`${path} must state the brand asset count between brand-count markers`);
+  return updated;
+}
+
 export function loadCurrent(root = ROOT) {
   const assets = parseAssetManifest(readFileSync(resolve(root, ASSET_MANIFEST_PATH), "utf8"));
   const css = readFileSync(resolve(root, "brand/assets", TOKENS_CSS));
@@ -312,10 +336,16 @@ export function checkConsumerPins(root = ROOT) {
   const current = loadCurrent(root);
   const errors = validateConsumerRecord(record, current);
   if (errors.length === 0) errors.push(...validateGuide(readFileSync(resolve(root, GUIDE_PATH), "utf8"), record, current));
+  for (const path of COUNT_DOCUMENTS) {
+    const text = readFileSync(resolve(root, path), "utf8");
+    if (replaceBrandCounts(text, brandCounts(current.assets), path) !== text) {
+      errors.push(`${path} states a brand asset count that differs from ${ASSET_MANIFEST_PATH}; run node scripts/brand-consumers.mjs --write`);
+    }
+  }
   return { record, errors };
 }
 
-function git(cwd, args) {
+export function git(cwd, args) {
   const result = spawnSync("git", args, { cwd, encoding: "buffer", maxBuffer: 64 * 1024 * 1024 });
   if (result.error) throw new GateError(`git ${args.join(" ")}: ${result.error.message}`);
   if (result.status !== 0) throw new GateError(`git ${args.join(" ")} in ${cwd}: ${result.stderr.toString().trim()}`);
@@ -368,7 +398,7 @@ export function refreshConsumers(root, record, checkouts, ref) {
   });
 }
 
-function option(args, name, fallback) {
+export function option(args, name, fallback) {
   const index = args.indexOf(name);
   if (index === -1) return fallback;
   const value = args[index + 1];
@@ -377,10 +407,14 @@ function option(args, name, fallback) {
 }
 
 function writeGuide(root, record) {
-  const path = resolve(root, GUIDE_PATH);
-  const guide = readFileSync(path, "utf8");
-  const updated = replaceGeneratedSection(guide, renderConsumerSection(record, loadCurrent(root)));
-  if (updated !== guide) writeFileSync(path, updated);
+  const current = loadCurrent(root);
+  for (const document of COUNT_DOCUMENTS) {
+    const path = resolve(root, document);
+    const text = readFileSync(path, "utf8");
+    const counted = replaceBrandCounts(text, brandCounts(current.assets), document);
+    const updated = document === GUIDE_PATH ? replaceGeneratedSection(counted, renderConsumerSection(record, current)) : counted;
+    if (updated !== text) writeFileSync(path, updated);
+  }
 }
 
 function run(args) {
@@ -405,7 +439,7 @@ function run(args) {
   }
   if (args.includes("--write")) {
     writeGuide(ROOT, JSON.parse(readFileSync(resolve(ROOT, CONSUMERS_PATH), "utf8")));
-    console.log(`Rewrote the consumer-pin section of ${GUIDE_PATH} from ${CONSUMERS_PATH}.`);
+    console.log(`Rewrote the consumer-pin section of ${GUIDE_PATH} from ${CONSUMERS_PATH}, and the asset counts from ${ASSET_MANIFEST_PATH}.`);
     return;
   }
   const { record, errors } = checkConsumerPins();

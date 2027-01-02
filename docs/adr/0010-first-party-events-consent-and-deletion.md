@@ -226,5 +226,5 @@ fit.hidden
 `taxonomy/events/v1/event-types.json` is the one place the set is declared. This record lists
 it so a reader can see the decision, and `scripts/vocabulary-golden.test.mjs` fails when the
 types listed in this record (the version 1 list plus every amendment's list) differ from that
-file. A later type is added to the newest amendment's list, or to a new dated amendment, in the
-same change as the vocabulary.
+file. `just vocab-sync` adds a later type to the newest amendment's list, or keeps it in a new
+dated amendment, in the same change as the vocabulary.

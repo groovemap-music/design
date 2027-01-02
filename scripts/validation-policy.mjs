@@ -344,8 +344,9 @@ export const TAXONOMY_RELEASE_UNITS = {
 
 // design's own catalog entry must describe this repository: its languages are exactly the languages of its tracked
 // files, and its release units name every taxonomy family it publishes. `paths` are tracked paths relative to the
-// repository root, with forward slashes.
-export function validateDesignCatalogEntry(catalog, paths) {
+// repository root, with forward slashes. The tag lookup is a release unit, and may be called anything but a draft, only
+// while `lookupPublishable` (the `publishable` flag of taxonomy/mb-tag-genre/v1/mb-tag-genre.json) is true.
+export function validateDesignCatalogEntry(catalog, paths, lookupPublishable) {
   const errors = [];
   const design = (catalog?.repositories ?? []).find((repository) => repository.name === "design");
   if (!design) return ["catalog has no design entry"];
@@ -367,7 +368,16 @@ export function validateDesignCatalogEntry(catalog, paths) {
   for (const family of sorted(families)) {
     const unit = TAXONOMY_RELEASE_UNITS[family];
     if (unit === undefined) errors.push(`taxonomy/${family}/ has no design release unit; add it to TAXONOMY_RELEASE_UNITS and the catalog`);
-    else if (!(design.release_units ?? []).includes(unit)) errors.push(`design's catalog release units omit "${unit}" (taxonomy/${family}/)`);
+    else if (family === "mb-tag-genre" && !lookupPublishable) {
+      if ((design.release_units ?? []).includes(unit)) errors.push(`design's catalog release units list "${unit}", but the lookup has publishable: false; list it once the review makes it publishable`);
+    } else if (!(design.release_units ?? []).includes(unit)) errors.push(`design's catalog release units omit "${unit}" (taxonomy/${family}/)`);
+  }
+  for (const text of [design.description ?? "", ...(design.responsibilities ?? [])]) {
+    for (const [phrase, words] of text.matchAll(/\b((?:[\w-]+ ){0,3})(?:tag-to-genre|tag) lookup\b/gi)) {
+      const draft = /\bdraft\b/i.test(words);
+      if (!lookupPublishable && (!draft || /\b(?:reviewed|published|stable)\b/i.test(words))) errors.push(`design's catalog entry says "${phrase}", but the lookup has publishable: false; call it a draft`);
+      if (lookupPublishable && draft) errors.push(`design's catalog entry says "${phrase}", but the lookup has publishable: true`);
+    }
   }
   for (const family of Object.keys(TAXONOMY_RELEASE_UNITS)) {
     if (!families.has(family)) errors.push(`TAXONOMY_RELEASE_UNITS names taxonomy/${family}/, which holds no tracked file`);
@@ -1521,13 +1531,13 @@ export function validateEventEnvelopeContract(envelope, impression, vocabulary) 
   }
   const declaredTypes = envelope?.$defs?.eventTypeId?.enum;
   if (!sameSequence(declaredTypes, (vocabulary?.event_types ?? []).map((type) => type.id))) {
-    errors.push("the event envelope's event_type enumeration has drifted from the vocabulary");
+    errors.push("the event envelope's event_type enumeration has drifted from the vocabulary; run `just vocab-sync`");
   }
   if (!sameValues(envelope?.properties?.consent_purposes?.items?.enum ?? [], vocabulary?.consent_purposes ?? [])) {
     errors.push("the event envelope's consent purposes have drifted from the vocabulary");
   }
   if (!sameValues(impression?.$defs?.surfaceId?.enum ?? [], (vocabulary?.surfaces ?? []).map((surface) => surface.id))) {
-    errors.push("the impression surface enumeration has drifted from the vocabulary");
+    errors.push("the impression surface enumeration has drifted from the vocabulary; run `just vocab-sync`");
   }
   return errors;
 }

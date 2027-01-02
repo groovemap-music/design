@@ -159,12 +159,12 @@ export function validateContractManifests(inputs, names = VENDORED_VOCABULARIES.
     errors.push(...manifestErrors);
     const onDisk = inputs?.files?.[name] ?? {};
     for (const path of Object.keys(onDisk).sort(byCodePoint)) {
-      if (!entries.has(path)) errors.push(`${family.directory}/${path} is part of the ${name} contract but ${label} does not list it; regenerate the manifest and add a ${CHANGELOG} line naming who must re-vendor`);
+      if (!entries.has(path)) errors.push(`${family.directory}/${path} is part of the ${name} contract but ${label} does not list it; run \`just vocab-sync\` and add a ${CHANGELOG} line naming who must re-vendor`);
     }
     for (const [path, reviewed] of entries) {
       const actual = onDisk[path];
       if (actual === undefined) errors.push(`${label} lists ${path}, which is missing from ${family.directory}`);
-      else if (actual !== reviewed) errors.push(`${family.directory}/${path} differs from ${label} (listed ${reviewed}, found ${actual}); regenerate the manifest and add a ${CHANGELOG} line naming who must re-vendor`);
+      else if (actual !== reviewed) errors.push(`${family.directory}/${path} differs from ${label} (listed ${reviewed}, found ${actual}); run \`just vocab-sync\` and add a ${CHANGELOG} line naming who must re-vendor`);
     }
     const history = rows.filter((row) => row.contract === name);
     for (let index = 1; index < history.length; index += 1) {

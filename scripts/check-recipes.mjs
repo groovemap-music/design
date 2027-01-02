@@ -41,6 +41,8 @@ const DOMAIN_RECIPES = new Set([
   "tag-review-build",
   "tag-review-merge",
   "taxonomy",
+  "vocab-consumers",
+  "vocab-sync",
 ]);
 
 export function parseRecipes(source) {
@@ -100,7 +102,7 @@ export function validateRecipeContract(justfile, documentation) {
   if (JSON.stringify(checkDependencies) !== JSON.stringify(expectedCheckDependencies)) {
     errors.push("check must retain the complete ordered credential-free capability set");
   }
-  for (const stateful of ["brand-consumers", "brand-render", "publication-readiness"]) {
+  for (const stateful of ["brand-consumers", "brand-render", "publication-readiness", "vocab-consumers", "vocab-sync"]) {
     if (checkDependencies.includes(stateful)) errors.push(`credential-free check must not invoke explicit command: ${stateful}`);
   }
   if (!/^brand-render:\s*\n(?:    .*\n)*?    \{\{tool\}\} node brand\/render\.mjs\s*$/m.test(justfile)) {

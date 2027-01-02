@@ -2,9 +2,8 @@
 
 // Follows "Changing the vocabulary" in taxonomy/media/README.md on a scratch copy of this checkout, as a contributor
 // adding one upstream Discogs format name would: the vocabulary, a fixture the reference mapper produces, the golden
-// table, the reviewed digest, the promotion record, the contract manifest, a CHANGELOG.md line, and the required-file
-// list. With every step applied, the unit tests and the media gate pass, so no test freezes today's fixture count,
-// manifest size or vocabulary digest. With the fixture, the contract manifest or the changelog line left out, they fail.
+// table, `just vocab-sync` for every generated copy, and a CHANGELOG.md line. With every step applied, the unit tests and the media gate pass, so no test freezes today's fixture count,
+// manifest size or vocabulary digest. With the sync or the changelog line left out, they fail.
 
 import assert from "node:assert/strict";
 import { execFile, execFileSync } from "node:child_process";
@@ -16,7 +15,6 @@ import { promisify } from "node:util";
 
 import { mapFixtureInput } from "./media-mapper.mjs";
 import { ROOT, sha256 } from "./tooling.mjs";
-import { readPromotionRecord } from "./vocabulary-digests.mjs";
 
 const run = promisify(execFile);
 const README = "taxonomy/media/README.md";
@@ -65,16 +63,11 @@ const STEPS = {
       text.replace(new RegExp(`(\\n  \\[${JSON.stringify(before)}, [^\\n]*\\n)`), (line) => `${line}  [${JSON.stringify(FORMAT)}, { medium: ${JSON.stringify(MEDIUM)} }],\n`),
     );
   },
-  "Reviewed digests"(directory) {
-    editText(directory, "taxonomy/vocabularies.sha256", (text) =>
-      text.replace(/^[0-9a-f]{64}( {2}(taxonomy\/media\/v1\/[^\n]+))$/gm, (_, rest, path) => `${sha256(readFileSync(join(directory, path)))}${rest}`),
-    );
-  },
-  "Promotion record"(directory) {
-    editText(directory, README, (text) => text.replaceAll(readPromotionRecord(text), sha256(readFileSync(join(directory, VOCABULARY)))));
-  },
-  async "Contract manifest"(directory) {
-    await run(process.execPath, ["scripts/contract-manifests.mjs", "--write"], { cwd: directory });
+  async "Generated copies"(directory) {
+    const git = ["-c", "user.name=walkthrough", "-c", "user.email=walkthrough@example.invalid"];
+    await run("git", [...git, "init", "--quiet"], { cwd: directory });
+    await run("git", [...git, "add", "--all"], { cwd: directory });
+    await run(process.execPath, ["scripts/vocab-sync.mjs"], { cwd: directory });
   },
   Changelog(directory) {
     const contract = sha256(readFileSync(join(directory, BASE, "contract.sha256")));
@@ -85,12 +78,6 @@ const STEPS = {
       rows.splice(last + 1, 0, `| ${date} | media | \`${contract}\` | Added the Discogs format \`${FORMAT}\` (walkthrough). | python-libraries |`);
       return rows.join("\n");
     });
-  },
-  async "Required files"(directory) {
-    const git = ["git", "-c", "user.name=walkthrough", "-c", "user.email=walkthrough@example.invalid"];
-    await run(git[0], [...git.slice(1), "init", "--quiet"], { cwd: directory });
-    await run(git[0], [...git.slice(1), "add", "--all"], { cwd: directory });
-    await run(process.execPath, ["scripts/sync-required-files.mjs"], { cwd: directory });
   },
 };
 
@@ -152,7 +139,7 @@ test("the walkthrough's format is new to the media vocabulary", () => {
 
 test("the media README names the steps this walkthrough applies", () => {
   const section = readFileSync(join(ROOT, README), "utf8").split(/^## /m).find((part) => part.startsWith("Changing the vocabulary\n")) ?? "";
-  for (const pattern of [/golden table/, /taxonomy\/vocabularies\.sha256/, /promotion record/, /contract-manifests\.mjs --write/, /CHANGELOG\.md/, /fixture/, /sync-required-files/]) {
+  for (const pattern of [/golden table/, /taxonomy\/vocabularies\.sha256/, /promotion record/, /just vocab-sync/, /CHANGELOG\.md/, /fixture/]) {
     assert.match(section, pattern, `${README} "Changing the vocabulary" must mention ${pattern}`);
   }
 });
@@ -162,8 +149,8 @@ test("following the README for one new Discogs format passes the gate", async ()
   assert.ok(result.passed, `${result.failed} failed after every README step:\n${result.output}`);
 });
 
-test("leaving out the contract manifest, the changelog line, or the reviewed digest fails the gate", { concurrency: 3 }, async (t) => {
-  const expected = { "Contract manifest": "the media gate", Changelog: "the media gate", "Reviewed digests": "the media gate", "Promotion record": "the media gate" };
+test("leaving out the sync or the changelog line fails the gate", { concurrency: 3 }, async (t) => {
+  const expected = { "Generated copies": "the media gate", Changelog: "the media gate" };
   await Promise.all(
     Object.entries(expected).map(([label, failed]) =>
       t.test(`without "${label}"`, async () => {

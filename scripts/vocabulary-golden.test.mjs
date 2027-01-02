@@ -589,7 +589,7 @@ test("events: the types ADR 0010 lists are exactly the types the vocabulary decl
   const listed = adrEventTypes(readFileSync(resolve(ROOT, ADR_0010), "utf8"));
   const declared = load("taxonomy/events/v1/event-types.json").event_types.map((type) => type.id);
   assert.equal(new Set(listed).size, listed.length, "ADR 0010 lists a type twice");
-  assert.deepEqual([...listed].sort(), [...declared].sort(), `${ADR_0010} and event-types.json disagree: add the type to the newest amendment's list, or remove it from the vocabulary only as a new vocabulary version`);
+  assert.deepEqual([...listed].sort(), [...declared].sort(), `${ADR_0010} and event-types.json disagree: run \`just vocab-sync\` to add the type to the newest amendment's list, or remove it from the vocabulary only as a new vocabulary version`);
 });
 
 test("events: the ADR check fails on a missing or an invented type", () => {

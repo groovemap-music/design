@@ -287,25 +287,50 @@ test("a vocabulary README's vendoring rule, promotion record, and the CHANGELOG 
 });
 
 test("design's catalog entry matches the repository's tracked file types and taxonomy families", () => {
-  assert.deepEqual(validateDesignCatalogEntry(catalog, trackedPaths), []);
+  assert.deepEqual(validateDesignCatalogEntry(catalog, trackedPaths, false), []);
   const before = structuredClone(catalog);
   Object.assign(repositoryIn(before, "design"), {
     languages: ["CSS", "JavaScript", "JSON", "SVG"],
     release_units: ["brand asset package", "canonical media taxonomy", "public architecture documentation"],
   });
-  const errors = validateDesignCatalogEntry(before, trackedPaths).join("\n");
+  const errors = validateDesignCatalogEntry(before, trackedPaths, false).join("\n");
   assert.match(errors, /design's catalog languages omit Python, which .*\.py is written in/);
   assert.match(errors, /design's catalog languages omit HTML, which .*\.html is written in/);
   assert.match(errors, /design's catalog languages omit Shell/);
-  for (const unit of ["canonical identity vocabulary", "canonical event vocabulary", "canonical identifier vocabulary", "canonical company-role vocabulary", "MusicBrainz tag-to-genre lookup"]) {
+  for (const unit of ["canonical identity vocabulary", "canonical event vocabulary", "canonical identifier vocabulary", "canonical company-role vocabulary"]) {
     assert.ok(errors.includes(`design's catalog release units omit "${unit}"`), unit);
   }
 
   const extra = structuredClone(catalog);
   repositoryIn(extra, "design").languages = [...repositoryIn(extra, "design").languages, "Rust"].sort((left, right) => left.localeCompare(right));
-  assert.match(validateDesignCatalogEntry(extra, trackedPaths).join("\n"), /design's catalog languages list Rust, but no tracked file is written in it/);
-  assert.match(validateDesignCatalogEntry(catalog, [...trackedPaths, "scripts/new.rs"]).join("\n"), /scripts\/new\.rs: no catalog language is decided for this file type/);
-  assert.match(validateDesignCatalogEntry(catalog, [...trackedPaths, "taxonomy/genres/README.md"]).join("\n"), /taxonomy\/genres\/ has no design release unit/);
+  assert.match(validateDesignCatalogEntry(extra, trackedPaths, false).join("\n"), /design's catalog languages list Rust, but no tracked file is written in it/);
+  assert.match(validateDesignCatalogEntry(catalog, [...trackedPaths, "scripts/new.rs"], false).join("\n"), /scripts\/new\.rs: no catalog language is decided for this file type/);
+  assert.match(validateDesignCatalogEntry(catalog, [...trackedPaths, "taxonomy/genres/README.md"], false).join("\n"), /taxonomy\/genres\/ has no design release unit/);
+});
+
+test("the catalog's words about the tag lookup follow its publishable flag", () => {
+  const unit = "MusicBrainz tag-to-genre lookup";
+  const edited = (change) => {
+    const copy = structuredClone(catalog);
+    change(repositoryIn(copy, "design"));
+    return copy;
+  };
+  const withUnit = edited((design) => design.release_units.push(unit));
+  assert.match(validateDesignCatalogEntry(withUnit, trackedPaths, false).join("\n"), /release units list "MusicBrainz tag-to-genre lookup", but the lookup has publishable: false/);
+  for (const words of ["Maintain the reviewed MusicBrainz tag-to-genre lookup", "Maintain the MusicBrainz tag-to-genre lookup", "Maintain the tag lookup"]) {
+    const undrafted = edited((design) => design.responsibilities.push(words));
+    assert.match(validateDesignCatalogEntry(undrafted, trackedPaths, false).join("\n"), /but the lookup has publishable: false; call it a draft/, words);
+  }
+  // Once publishable, today's draft words and the missing release unit are the errors.
+  const published = validateDesignCatalogEntry(catalog, trackedPaths, true).join("\n");
+  assert.match(published, /release units omit "MusicBrainz tag-to-genre lookup"/);
+  assert.match(published, /but the lookup has publishable: true/);
+  const promoted = edited((design) => {
+    design.release_units.push(unit);
+    design.description = design.description.replace("a draft MusicBrainz", "the MusicBrainz");
+    design.responsibilities = design.responsibilities.map((text) => text.replace("the draft MusicBrainz", "the MusicBrainz"));
+  });
+  assert.deepEqual(validateDesignCatalogEntry(promoted, trackedPaths, true), []);
 });
 
 test("tracked file languages follow the extension, the rendered type of a template, and known names", () => {

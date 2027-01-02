@@ -148,7 +148,7 @@ just brand
 
 The renderer uses only pinned Node.js standard-library APIs. Text is never live SVG text: [`font.mjs`](font.mjs) reads the vendored variable font (cmap, glyf, gvar with IUP, and GPOS pair kerning), sets each string at its `type.weight`, and writes it as path data. The assets therefore render identically on GitHub, in link previews, and offline, and embed no font software. `scripts/brand-font.test.mjs` pins the reader's layout to HarfBuzz reference values. Given the same tracked inputs it produces byte-identical source assets. The PNG and ICO outputs come from the SVG outputs through the pinned resvg (run every recipe through `mise exec --`, or in a shell where mise is activated, so that it is on `PATH`). The renderer gives resvg no fonts: every SVG draws its text as outlines and the renderer refuses an SVG with live text, so the pixels cannot depend on a host's fonts.
 
-`assets.sha256` fixes the reviewed 19-file output set: 12 SVG, manifest, and CSS outputs and their 7 raster copies. `just brand` first renders in check mode and then verifies every output byte against that manifest. In check mode a raster passes when it decodes to exactly the pixels a fresh render shows, and it may hold nothing but those pixels; `just brand-render` rewrites a raster only when its pixels change.
+`assets.sha256` fixes the reviewed <!-- brand-count:total -->19<!-- /brand-count -->-file output set: <!-- brand-count:source -->12<!-- /brand-count --> SVG, manifest, and CSS outputs and their <!-- brand-count:raster -->7<!-- /brand-count --> raster copies. `just brand` first renders in check mode and then verifies every output byte against that manifest. In check mode a raster passes when it decodes to exactly the pixels a fresh render shows, and it may hold nothing but those pixels; `just brand-render` rewrites a raster only when its pixels change.
 
 ## Strata state tokens
 
@@ -200,7 +200,7 @@ Pages site and Operations Console vendor `tokens.css` `beb1fa23`, one token set 
 
 Private promotion systems pin reviewed Design revisions independently and keep their
 operational configuration outside this public repository. A future source change must
-regenerate the 19 outputs, update `assets.sha256`, pass `just brand`, and be promoted through
+regenerate the outputs, update `assets.sha256`, pass `just brand`, and be promoted through
 each consumer's own review boundary. `just brand` fails while the current `tokens.css` is not the
 latest token set in [`consumers.json`](consumers.json), or while the table above differs from that
 record. Run `just brand-consumers` to record a new token set, or
