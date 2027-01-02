@@ -115,12 +115,12 @@
     {
       "name": "design",
       "url": "https://github.com/groovemap-music/design",
-      "description": "GrooveMap brand sources, public architecture decisions, repository catalog, the canonical media, identity, event, identifier, and company-role vocabularies, and the MusicBrainz tag-to-genre lookup.",
+      "description": "GrooveMap brand sources, public architecture decisions, repository catalog, the canonical media, identity, event, identifier, and company-role vocabularies, and a draft MusicBrainz tag-to-genre lookup.",
       "responsibilities": [
         "Maintain canonical brand sources and generated assets",
         "Publish public architecture decisions and repository metadata",
         "Own the provider-neutral media, identity, event, identifier, and company-role vocabularies with their schemas and conformance fixtures",
-        "Maintain the reviewed MusicBrainz tag-to-genre lookup and its review tooling"
+        "Maintain the draft MusicBrainz tag-to-genre lookup and its review tooling"
       ],
       "relationships": [
         { "repository": ".github", "kind": "provides-public-design-guidance-to" },
@@ -140,7 +140,6 @@
         "canonical identifier vocabulary",
         "canonical identity vocabulary",
         "canonical media taxonomy",
-        "MusicBrainz tag-to-genre lookup",
         "public architecture documentation"
       ],
       "destination_visibility": "public",

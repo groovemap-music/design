@@ -14,7 +14,7 @@ This file records changes to the contracts other GrooveMap repositories vendor f
 
 ## Contract changes
 
-One line per contract change, oldest first. Every change to a file a manifest lists (a fixture added, edited, or removed, a schema or vocabulary edit) regenerates that manifest with `mise exec -- node scripts/contract-manifests.mjs --write` and adds a line here in the same reviewed diff, naming the new contract digest and every repository that must re-vendor. `just check` fails until both are present. The lines before 2026-12-15 were reconstructed from the history; their digests are the manifests those commits would have produced.
+One line per contract change, oldest first. Every change to a file a manifest lists (a fixture added, edited, or removed, a schema or vocabulary edit) regenerates that manifest with `just vocab-sync` and adds a line here in the same reviewed diff, naming the new contract digest and every repository that must re-vendor. `just check` fails until both are present. The lines before 2026-12-15 were reconstructed from the history; their digests are the manifests those commits would have produced.
 
 | Date | Contract | Contract SHA-256 | Change | Must re-vendor |
 | --- | --- | --- | --- | --- |

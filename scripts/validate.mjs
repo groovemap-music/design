@@ -9,6 +9,7 @@ import { LICENSE_HEADER_LINES, LICENSE_MARKER, missingLicenseHeaders, requiredLi
 import { validateAccentTokens, validateStateTokens } from "./brand-tokens.mjs";
 import { validateGenreTree } from "./genre-tree.mjs";
 import { validateReviewQueue, validateTagLookup, validateTagVocabulary } from "./mb-tag-genre.mjs";
+import { LOOKUP } from "./lookup-status.mjs";
 import { validateTaxonomy } from "./media-mapper.mjs";
 import {
   REPOSITORY_COUNT_DOCUMENTS,
@@ -51,6 +52,7 @@ import {
 import { validateControlBytes } from "./control-bytes.mjs";
 import { GateError, ROOT, runGate, sha256 } from "./tooling.mjs";
 import { VENDORED_VOCABULARIES, VOCABULARY_MANIFEST, collectVocabularyInputs, validateVocabularyDigests, vocabularyFiles } from "./vocabulary-digests.mjs";
+import { staleCopies } from "./vocab-sync.mjs";
 import { CHANGELOG, collectContractInputs, contractManifestPath, validateContractManifests } from "./contract-manifests.mjs";
 export {
   extractLinks,
@@ -151,7 +153,7 @@ function checkCatalog() {
   const edgeErrors = validateVocabularyConsumerEdges(catalog, readmes, readFileSync(resolve(ROOT, CHANGELOG), "utf8"));
   requireCondition(edgeErrors.length === 0, `vocabulary consumers and catalog edges differ:\n- ${edgeErrors.join("\n- ")}`);
   const trackedPaths = trackedFiles().map((path) => relative(ROOT, path).split(sep).join("/"));
-  const designErrors = validateDesignCatalogEntry(catalog, trackedPaths);
+  const designErrors = validateDesignCatalogEntry(catalog, trackedPaths, JSON.parse(readFileSync(resolve(ROOT, LOOKUP), "utf8")).publishable);
   requireCondition(designErrors.length === 0, `design's catalog entry differs from this repository:\n- ${designErrors.join("\n- ")}`);
   const licenseErrors = validateCatalogLicenses(
     catalog,
@@ -168,13 +170,16 @@ function checkCatalog() {
   console.log(`Verified the repository counts stated in ${REPOSITORY_COUNT_DOCUMENTS.join(", ")} against the catalog.`);
   console.log(`Verified a vendors-vocabulary-from edge for every consumer the ${VENDORED_VOCABULARIES.length} vocabulary READMEs and ${CHANGELOG} name.`);
   console.log("Verified design's catalog license against LICENSE and the ADR 0003 repositories' license and commercial availability.");
-  console.log(`Verified design's catalog languages against ${trackedPaths.length} tracked files and its release units against taxonomy/.`);
+  console.log(`Verified design's catalog languages against ${trackedPaths.length} tracked files, its release units against taxonomy/, and its words about the tag lookup against the lookup's publishable flag.`);
 }
 
 // A vendored vocabulary's bytes must match its reviewed digest in taxonomy/vocabularies.sha256, and its README's
 // promotion record must name that same digest. Its whole contract (vocabulary, schemas, and every fixture) must match
 // its v1/contract.sha256, and the latest CHANGELOG.md line for it must name that manifest's digest.
+// Every copy generated from a vocabulary must be current, so a stale one names the recipe that rewrites it.
 function checkVocabularyDigests(name) {
+  const stale = staleCopies(ROOT);
+  requireCondition(stale.length === 0, `generated vocabulary copies:\n- ${stale.join("\n- ")}`);
   const errors = validateVocabularyDigests(collectVocabularyInputs(ROOT), [name]);
   requireCondition(errors.length === 0, `reviewed ${name} vocabulary digests:\n- ${errors.join("\n- ")}`);
   const family = VENDORED_VOCABULARIES.find((candidate) => candidate.name === name);

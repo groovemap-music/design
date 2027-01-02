@@ -41,9 +41,20 @@ links:
     {{tool}} node scripts/validate.mjs --links
     {{tool}} node scripts/validate.mjs --index
 
-# Validate the public repository catalog and its closed schema.
+# Validate the public repository catalog and its closed schema, and prove each vocabulary consumer's pins against history.
 catalog:
     {{tool}} node scripts/validate.mjs --catalog
+    {{tool}} node scripts/vocabulary-consumers.mjs --check
+
+# Rewrite every copy generated from a vocabulary (enumerations, digests, contract manifests, promotion records, lists).
+vocab-sync:
+    {{tool}} node scripts/vocab-sync.mjs
+
+# Re-read what each vocabulary consumer pins from local checkouts (fetch them first) and regenerate the READMEs' tables.
+# just vocab-consumers --checkouts <directory holding each consumer's checkout> [--ref origin/main]
+vocab-consumers *flags:
+    {{tool}} node scripts/vocabulary-consumers.mjs --refresh {{flags}}
+    just vocab-sync
 
 # Validate the canonical media taxonomy, its schemas, and the conformance fixtures.
 taxonomy:

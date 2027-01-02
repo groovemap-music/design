@@ -1,0 +1,468 @@
+{
+  "observed": "2027-01-02",
+  "consumers": [
+    {
+      "contract": "media",
+      "repository": "groovemap-music/discogs-ingestion",
+      "revision": "acacef677a6c2a2108afe9209c98b31be6d8a3d1",
+      "records": [
+        "contracts/catalog-events/vocab/source.json"
+      ],
+      "pins": [
+        {
+          "path": "taxonomy/media/v1/contract.sha256",
+          "commit": "36db27b72efa0685086f24a7561fff39b3710d28",
+          "sha256": "5b851c588d3c983e7a3aa3834b59de5067bc864de0a8dd6ab7fc82256a6a1f5e"
+        },
+        {
+          "path": "taxonomy/media/v1/media-taxonomy.json",
+          "commit": "5e89a70f32973d0ad32da01c31695cf004d832f7",
+          "sha256": "73677c6e577a9098136582539f5515814b8b73e4069a74fd6424d6b74e4553ac"
+        }
+      ]
+    },
+    {
+      "contract": "media",
+      "repository": "groovemap-music/musicbrainz-ingestion",
+      "revision": "21e263322e045db3b253a286f4e7106effc3f984",
+      "records": [
+        "contracts/catalog-events/vocab/source.json"
+      ],
+      "pins": [
+        {
+          "path": "taxonomy/media/v1/contract.sha256",
+          "commit": "726c91ace739646b02c832af22d5d7fed2bceb23",
+          "sha256": "5b851c588d3c983e7a3aa3834b59de5067bc864de0a8dd6ab7fc82256a6a1f5e"
+        },
+        {
+          "path": "taxonomy/media/v1/media-taxonomy.json",
+          "commit": "726c91ace739646b02c832af22d5d7fed2bceb23",
+          "sha256": "73677c6e577a9098136582539f5515814b8b73e4069a74fd6424d6b74e4553ac"
+        }
+      ]
+    },
+    {
+      "contract": "media",
+      "repository": "groovemap-music/python-libraries",
+      "revision": "767308d482e39b00ad5d956515f02264da8b251b",
+      "records": [
+        "src/common/media_taxonomy/source.json"
+      ],
+      "pins": [
+        {
+          "path": "taxonomy/media/v1/contract.sha256",
+          "commit": "36db27b72efa0685086f24a7561fff39b3710d28",
+          "sha256": "5b851c588d3c983e7a3aa3834b59de5067bc864de0a8dd6ab7fc82256a6a1f5e"
+        },
+        {
+          "path": "taxonomy/media/v1/media-taxonomy.json",
+          "commit": "5e89a70f32973d0ad32da01c31695cf004d832f7",
+          "sha256": "73677c6e577a9098136582539f5515814b8b73e4069a74fd6424d6b74e4553ac"
+        }
+      ]
+    },
+    {
+      "contract": "identity",
+      "repository": "groovemap-music/python-libraries",
+      "revision": "767308d482e39b00ad5d956515f02264da8b251b",
+      "records": [
+        "src/common/identity_vocabulary/source.json"
+      ],
+      "pins": [
+        {
+          "path": "taxonomy/identity/v1/identity-vocabulary.json",
+          "commit": "14aa2d70dded6b0854569cc4909afc5ae4ebe03f",
+          "sha256": "001db32e91c851d49d252c945c1862e47763462acd44fc6ca84df13bae12e3de"
+        }
+      ]
+    },
+    {
+      "contract": "events",
+      "repository": "groovemap-music/python-libraries",
+      "revision": "767308d482e39b00ad5d956515f02264da8b251b",
+      "records": [
+        "src/common/event_vocabulary/source.json",
+        "tests/fixtures/events/source.json"
+      ],
+      "pins": [
+        {
+          "path": "taxonomy/events/v1/event-envelope.schema.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "c9ac92b682faeb21c14d7fb93300f8a680edc56848c188d4693114138e401bb0"
+        },
+        {
+          "path": "taxonomy/events/v1/event-types.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "920a63d1eda5e909e6d6bd4850df005a17e592fbfc6f8f3152a15833f74fa8ad"
+        },
+        {
+          "path": "taxonomy/events/v1/fixtures/event-account-erasure-requested.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "b52376dc7ac19f49b28cac3d4df03798c3d89c578a4708c13101b96fc321d5d5"
+        },
+        {
+          "path": "taxonomy/events/v1/fixtures/event-account-export-requested.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "c75dcfa05c77cd3a5ebe310c03e065be84ce5289a6f4f4b5e4b8e7970143d450"
+        },
+        {
+          "path": "taxonomy/events/v1/fixtures/event-collection-item-added.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "49de2c3f45ae09663bb291459613e2802c20fdca406ced951a462dab6f800e82"
+        },
+        {
+          "path": "taxonomy/events/v1/fixtures/event-collection-item-removed.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "96c566a70cf830c99effbc22bbb4c36a5df2ecaeaadcaaa7eadb0b36e7724bdf"
+        },
+        {
+          "path": "taxonomy/events/v1/fixtures/event-collection-item-updated.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "5a5c75eecbcf73d04c7e452dd5566591b373e0cfeb4a877b479f6b5074d17988"
+        },
+        {
+          "path": "taxonomy/events/v1/fixtures/event-consent-granted.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "ea8298b8a689a7d664884452ffe7c6e548a41959384baf6069282b1fa2f53453"
+        },
+        {
+          "path": "taxonomy/events/v1/fixtures/event-consent-revoked.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "05462db97face1ad4eafccc4e5a985b8e846df6a72c7361bde6604bf0eb5587e"
+        },
+        {
+          "path": "taxonomy/events/v1/fixtures/event-fit-dismissed.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "1428283b21b70e358597966ae385bc474490dd8fa66bf77f0d2d740e411ac8e1"
+        },
+        {
+          "path": "taxonomy/events/v1/fixtures/event-fit-hidden.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "ad8d36bb6f18411c641fc50fde44313001f2bc55459f36ff4ab127b984f2dc79"
+        },
+        {
+          "path": "taxonomy/events/v1/fixtures/event-fit-opened.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "24fc7ea4a723bd4071c9351bf5336fbc49ef0ae6911a01008e75933066e6a9a7"
+        },
+        {
+          "path": "taxonomy/events/v1/fixtures/event-fit-saved.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "3f89b0ce034393def7b4c2798b41bd48eab319767a370f4b8cec0d4c401168c1"
+        },
+        {
+          "path": "taxonomy/events/v1/fixtures/event-fit-shown.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "f21c0e27fc4e63267434b429af7dee70e080b5123bde85ec5ec3e5715dc2ab3e"
+        },
+        {
+          "path": "taxonomy/events/v1/fixtures/event-recommendation-dismissed.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "2f521d4a01f11b146d1cd0b32ac4db5fba00b6d9afee5f2608e14ca67aa1da6d"
+        },
+        {
+          "path": "taxonomy/events/v1/fixtures/event-recommendation-hidden.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "339a719c6792f3097f01166b12378e556c731675a124168cb9659a5c3e32107d"
+        },
+        {
+          "path": "taxonomy/events/v1/fixtures/event-recommendation-opened.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "1e1de60334cbda53251f23ce5a4e55fc286ab2e4da6d47dcf0ffaf16ea96ebf5"
+        },
+        {
+          "path": "taxonomy/events/v1/fixtures/event-recommendation-saved.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "6e83fca85e9788181a5700b62f0243a0e9822dd1b6be33d278714f03a41046d0"
+        },
+        {
+          "path": "taxonomy/events/v1/fixtures/event-recommendation-shown.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "d87f81a056d1399a35066bc42718e844e6a8fe6299a46471c3e4b4c8bc868745"
+        },
+        {
+          "path": "taxonomy/events/v1/fixtures/event-search-query.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "8181c87d21befa90c12aca01c4b2a32c8b28ac16b2c8cffd54a1a574c035747f"
+        },
+        {
+          "path": "taxonomy/events/v1/fixtures/event-search-result-impression.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "f4ae594b6230a67821574e85fc0b1141ff325b70e701da058574a63a754b30af"
+        },
+        {
+          "path": "taxonomy/events/v1/fixtures/event-wantlist-item-added.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "b925f480d7ca6028a6bebd4172d1c0b57554dd47ca3b2bdb3ce9cc2030a25583"
+        },
+        {
+          "path": "taxonomy/events/v1/fixtures/event-wantlist-item-removed.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "4b0266da8d5599cec6c69865896c9e77f823bd8d435ba0274b033c3087d14a41"
+        },
+        {
+          "path": "taxonomy/events/v1/fixtures/impression-recommendation-shown.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "bdfe8e7fd1b4c827cd2821f84b7be49f57c7b4e7144cd5f8eceff5b41cbeab16"
+        },
+        {
+          "path": "taxonomy/events/v1/fixtures/impression-search-result.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "45200b41e3f59ff611276283fa6e9b3ec8ebf87422401432a85fc8a91dc356db"
+        },
+        {
+          "path": "taxonomy/events/v1/fixtures/invalid-event-missing-consent-purposes.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "5c6138182f78b1eed347a67c5705ed324daf440f4f64c09d69cc8a76ad27e9e1"
+        },
+        {
+          "path": "taxonomy/events/v1/fixtures/invalid-event-unknown-type.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "8ab704c8689ce860d15879ec3831a892a51f7a98400f5e90903ec98e7fe2fd39"
+        },
+        {
+          "path": "taxonomy/events/v1/fixtures/invalid-impression-missing-candidate-set-id.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "8dd7f05d510d74233537db669a25ad784a9e1ae9c9d06de4d5df1904907755f0"
+        },
+        {
+          "path": "taxonomy/events/v1/fixtures/invalid-impression-missing-policy-id.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "7774c2317725da62990bd61c0174d67651762cf7ad252a6cacfacc66dfd28015"
+        },
+        {
+          "path": "taxonomy/events/v1/impression.schema.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "117544abf6218c26b847b2c9c4700f5a8865963f2f2a6e8436f8eb2e4505173e"
+        }
+      ]
+    },
+    {
+      "contract": "identifiers",
+      "repository": "groovemap-music/discogs-ingestion",
+      "revision": "acacef677a6c2a2108afe9209c98b31be6d8a3d1",
+      "records": [
+        "contracts/catalog-events/vocab/source.json"
+      ],
+      "pins": [
+        {
+          "path": "taxonomy/identifiers/v1/identifier-block.schema.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "b1370114c3f25dff6e3a314817de0a6e6d15b580ac508d3857fc9596c67a91a2"
+        },
+        {
+          "path": "taxonomy/identifiers/v1/identifier-types.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "87b844a20f35d45e7ba176df58d6ccf3d7bc88beecda90457b1a2afb3432fb34"
+        },
+        {
+          "path": "taxonomy/identifiers/v1/identifier-types.schema.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "8f15b6afe280b24d906dd0105839ccf2f278a144833bec1dcf99d002936b24e5"
+        }
+      ]
+    },
+    {
+      "contract": "identifiers",
+      "repository": "groovemap-music/musicbrainz-ingestion",
+      "revision": "21e263322e045db3b253a286f4e7106effc3f984",
+      "records": [
+        "contracts/catalog-events/vocab/identifiers-source.json"
+      ],
+      "pins": [
+        {
+          "path": "taxonomy/identifiers/v1/identifier-block.schema.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "b1370114c3f25dff6e3a314817de0a6e6d15b580ac508d3857fc9596c67a91a2"
+        },
+        {
+          "path": "taxonomy/identifiers/v1/identifier-types.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "87b844a20f35d45e7ba176df58d6ccf3d7bc88beecda90457b1a2afb3432fb34"
+        },
+        {
+          "path": "taxonomy/identifiers/v1/identifier-types.schema.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "8f15b6afe280b24d906dd0105839ccf2f278a144833bec1dcf99d002936b24e5"
+        }
+      ]
+    },
+    {
+      "contract": "identifiers",
+      "repository": "groovemap-music/python-libraries",
+      "revision": "767308d482e39b00ad5d956515f02264da8b251b",
+      "records": [
+        "src/common/identifier_vocabulary/source.json",
+        "tests/fixtures/identifiers/source.json"
+      ],
+      "pins": [
+        {
+          "path": "taxonomy/identifiers/v1/fixtures/discogs-absent-catalogue-number.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "f693e75c1fc0a261bec3db57aed0e2ca22c300d8b4289a1f4221a0c99e4c9952"
+        },
+        {
+          "path": "taxonomy/identifiers/v1/fixtures/discogs-asin-and-isrc.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "7c24cca5d03145b4b1da0bd62e531184eb64ed4cb6cc16b0fc37a7dc081b24bc"
+        },
+        {
+          "path": "taxonomy/identifiers/v1/fixtures/discogs-barcode-and-catalogue-number.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "48e54d0b8001e4aa4b1359dd817d95b858bc9bdc860993cbd45fe208253fc76f"
+        },
+        {
+          "path": "taxonomy/identifiers/v1/fixtures/discogs-duplicate-alias-values.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "bcc1aa96d73606ede98b1465b50710ef8756218322eee7b2497e46c2b6e526be"
+        },
+        {
+          "path": "taxonomy/identifiers/v1/fixtures/discogs-label-code-and-rights-society.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "83a8eea2ee337cf3165de32b3a9181397f9e8e2ae589020f8bfde066223fd021"
+        },
+        {
+          "path": "taxonomy/identifiers/v1/fixtures/discogs-malformed-entries.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "42bc1e49f704a6593015887076f0821013a1bd543a31053549101d09cd644e84"
+        },
+        {
+          "path": "taxonomy/identifiers/v1/fixtures/discogs-mapped-to-other.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "b244d7d2ba4179dcbc6d4a9c41af431d0f784d36090d27a4f351ebd25acc444b"
+        },
+        {
+          "path": "taxonomy/identifiers/v1/fixtures/discogs-matrix-runout-inscriptions.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "678f1258aa45146bfb0b6b320e42fc9286fd76373145a041f798341a0bc6facc"
+        },
+        {
+          "path": "taxonomy/identifiers/v1/fixtures/discogs-no-identifiers.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "0c1170981650ecc6d275176997ad419a01ca2d628786f2b9ee6117644b82d44c"
+        },
+        {
+          "path": "taxonomy/identifiers/v1/fixtures/discogs-unmapped-type.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "90a80b95975f34d8f74e56ebbddbcd943db9d2b6f5221f7030479da3be85c71b"
+        },
+        {
+          "path": "taxonomy/identifiers/v1/fixtures/musicbrainz-absent-barcode-and-malformed-label-info.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "2d1c39be20e6f110d46d6e2e7ddec70b0488db227fafd4cf5ff1c88f14b43475"
+        },
+        {
+          "path": "taxonomy/identifiers/v1/fixtures/musicbrainz-barcode-and-catalogue-number.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "3c185a4594a7b737ea0101784fd7e13960b032c67e9d255ba7a269bd5bbf227f"
+        },
+        {
+          "path": "taxonomy/identifiers/v1/identifier-block.schema.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "b1370114c3f25dff6e3a314817de0a6e6d15b580ac508d3857fc9596c67a91a2"
+        },
+        {
+          "path": "taxonomy/identifiers/v1/identifier-types.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "87b844a20f35d45e7ba176df58d6ccf3d7bc88beecda90457b1a2afb3432fb34"
+        },
+        {
+          "path": "taxonomy/identifiers/v1/identifier-types.schema.json",
+          "commit": "5bfdf1005c5d95c99143e8c2acd189e127e1cb10",
+          "sha256": "8f15b6afe280b24d906dd0105839ccf2f278a144833bec1dcf99d002936b24e5"
+        }
+      ]
+    },
+    {
+      "contract": "company-roles",
+      "repository": "groovemap-music/discogs-ingestion",
+      "revision": "acacef677a6c2a2108afe9209c98b31be6d8a3d1",
+      "records": [
+        "contracts/catalog-events/vocab/source.json"
+      ],
+      "pins": [
+        {
+          "path": "taxonomy/company-roles/v1/company-roles.json",
+          "commit": "d06e1571f6acce6a246e4c0b6be866ecbea44c72",
+          "sha256": "03ab8689ba14768dceffb756a71475c01797caea8d18ba9943cd5f69b3d705de"
+        }
+      ]
+    },
+    {
+      "contract": "company-roles",
+      "repository": "groovemap-music/python-libraries",
+      "revision": "767308d482e39b00ad5d956515f02264da8b251b",
+      "records": [
+        "src/common/company_role_vocabulary/source.json",
+        "tests/fixtures/company-roles/source.json"
+      ],
+      "pins": [
+        {
+          "path": "taxonomy/company-roles/v1/company-block.schema.json",
+          "commit": "d06e1571f6acce6a246e4c0b6be866ecbea44c72",
+          "sha256": "749d57cf3686c590d06e75c47e37ba2de1d0b8a2ef189aa422351a5f2286fe0c"
+        },
+        {
+          "path": "taxonomy/company-roles/v1/company-roles.json",
+          "commit": "d06e1571f6acce6a246e4c0b6be866ecbea44c72",
+          "sha256": "03ab8689ba14768dceffb756a71475c01797caea8d18ba9943cd5f69b3d705de"
+        },
+        {
+          "path": "taxonomy/company-roles/v1/company-roles.schema.json",
+          "commit": "d06e1571f6acce6a246e4c0b6be866ecbea44c72",
+          "sha256": "134a2c688f4d9923e2b172fab2e19c9ec5ec45cb946ee7a18fccc4a233da5494"
+        },
+        {
+          "path": "taxonomy/company-roles/v1/fixtures/discogs-company-catalogue-number.json",
+          "commit": "d06e1571f6acce6a246e4c0b6be866ecbea44c72",
+          "sha256": "96da58233c5a25dc5493606cbd8d6fbc5cfa5bec3cc6408daf885047e8dab545"
+        },
+        {
+          "path": "taxonomy/company-roles/v1/fixtures/discogs-distribution-and-marketing.json",
+          "commit": "d06e1571f6acce6a246e4c0b6be866ecbea44c72",
+          "sha256": "1bb862cc4daefa443fe07b8e6573031d8fd0417664764c378ad2cdcbc292fdbc"
+        },
+        {
+          "path": "taxonomy/company-roles/v1/fixtures/discogs-issuing-label-excluded.json",
+          "commit": "d06e1571f6acce6a246e4c0b6be866ecbea44c72",
+          "sha256": "abb77c38fcc2b450fd4260af449980dd1b65d01803950c05f2cf845dcafe5368"
+        },
+        {
+          "path": "taxonomy/company-roles/v1/fixtures/discogs-malformed-entries.json",
+          "commit": "d06e1571f6acce6a246e4c0b6be866ecbea44c72",
+          "sha256": "a9b586b87be499e1d69ecece87d499e0506a5141cc7def9f910fc7b1ba3fd76d"
+        },
+        {
+          "path": "taxonomy/company-roles/v1/fixtures/discogs-manufacturing-and-print.json",
+          "commit": "d06e1571f6acce6a246e4c0b6be866ecbea44c72",
+          "sha256": "6b4cfae155990aca7f5f1dd952d0e3977730b4e417071b4b97e603fbe5b4d830"
+        },
+        {
+          "path": "taxonomy/company-roles/v1/fixtures/discogs-no-companies.json",
+          "commit": "d06e1571f6acce6a246e4c0b6be866ecbea44c72",
+          "sha256": "f0973bdc76f9f1db4bf5b4bdf4b1c7caaac969c8df65484c6a6e824bf4da9887"
+        },
+        {
+          "path": "taxonomy/company-roles/v1/fixtures/discogs-pressing-and-transfer-master.json",
+          "commit": "d06e1571f6acce6a246e4c0b6be866ecbea44c72",
+          "sha256": "514e2400659e99afe2a8e8c5f12c4cedba5393b010dd86a4c379850825ec2c5d"
+        },
+        {
+          "path": "taxonomy/company-roles/v1/fixtures/discogs-recording-facilities.json",
+          "commit": "d06e1571f6acce6a246e4c0b6be866ecbea44c72",
+          "sha256": "21c4874c859b7ffc991549e7c29a2d7c14ff21d87e9a174359781cdae440094f"
+        },
+        {
+          "path": "taxonomy/company-roles/v1/fixtures/discogs-rights-holders.json",
+          "commit": "d06e1571f6acce6a246e4c0b6be866ecbea44c72",
+          "sha256": "68ec0979c7a768cfeffb01409e0e0f8659f83ac691d93190e6f8f7cdcc1c67b1"
+        },
+        {
+          "path": "taxonomy/company-roles/v1/fixtures/discogs-unmapped-role.json",
+          "commit": "d06e1571f6acce6a246e4c0b6be866ecbea44c72",
+          "sha256": "970cddcbcea2019b436babda87a43b9b45b725f5e97ed29528896e00c7758ee4"
+        }
+      ]
+    }
+  ]
+}

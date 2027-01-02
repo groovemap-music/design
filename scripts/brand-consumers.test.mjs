@@ -21,6 +21,8 @@ import {
   tokenDrift,
   validateConsumerRecord,
   validateGuide,
+  brandCounts,
+  replaceBrandCounts,
 } from "./brand-consumers.mjs";
 import { ROOT } from "./tooling.mjs";
 
@@ -172,4 +174,13 @@ test("both consumer record formats yield the pinned commit and asset digests", (
 
 test("token names are read from custom property declarations only", () => {
   assert.deepEqual(parseTokenNames(":root {\n  --groovemap-b: #000;\n  --groovemap-a: #fff;\n  color: var(--groovemap-c);\n}\n"), ["--groovemap-a", "--groovemap-b"]);
+});
+
+test("the stated asset counts come from the checksum manifest", () => {
+  const counts = brandCounts(loadCurrent().assets);
+  assert.equal(counts.source + counts.raster, counts.total);
+  const text = "the <!-- brand-count:total -->25<!-- /brand-count -->-asset set, <!-- brand-count:raster -->1<!-- /brand-count --> raster";
+  assert.equal(replaceBrandCounts(text, counts, "x.md"), text.replace("25", counts.total).replace(">1<", `>${counts.raster}<`));
+  assert.throws(() => replaceBrandCounts("the 25-asset set", counts, "x.md"), /must state the brand asset count between brand-count markers/);
+  assert.throws(() => replaceBrandCounts("<!-- brand-count:svg -->1<!-- /brand-count -->", counts, "x.md"), /unknown brand count: svg/);
 });

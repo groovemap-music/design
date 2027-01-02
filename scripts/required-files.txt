@@ -115,6 +115,9 @@ scripts/tooling.mjs
 scripts/validate.mjs
 scripts/validate.test.mjs
 scripts/validation-policy.mjs
+scripts/vocab-sync.mjs
+scripts/vocab-sync.test.mjs
+scripts/vocabulary-consumers.mjs
 scripts/vocabulary-digests.mjs
 scripts/vocabulary-golden.test.mjs
 taxonomy/company-roles/README.md
@@ -132,6 +135,7 @@ taxonomy/company-roles/v1/fixtures/discogs-pressing-and-transfer-master.json
 taxonomy/company-roles/v1/fixtures/discogs-recording-facilities.json
 taxonomy/company-roles/v1/fixtures/discogs-rights-holders.json
 taxonomy/company-roles/v1/fixtures/discogs-unmapped-role.json
+taxonomy/consumers.json
 taxonomy/events/README.md
 taxonomy/events/v1/contract.sha256
 taxonomy/events/v1/event-envelope.schema.json

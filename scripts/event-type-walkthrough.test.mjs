@@ -14,19 +14,16 @@ import test from "node:test";
 import { promisify } from "node:util";
 
 import { ROOT, sha256 } from "./tooling.mjs";
-import { readPromotionRecord } from "./vocabulary-digests.mjs";
 
 const run = promisify(execFile);
 const README = "taxonomy/events/README.md";
 const BASE = "taxonomy/events/v1";
-const ADR = "docs/adr/0010-first-party-events-consent-and-deletion.md";
 const THIS_FILE = "scripts/event-type-walkthrough.test.mjs";
 
-// The numbered steps of the README section, by their bold label: "1. **Vocabulary.** Add ..." -> "Vocabulary". A step
-// whose text starts "For a new surface only," applies only when the addition declares a new surface.
+// The numbered steps of the README section, by their bold label: "1. **Vocabulary.** Add ..." -> "Vocabulary".
 function readmeSteps() {
   const section = readFileSync(join(ROOT, README), "utf8").split(/^## /m).find((part) => part.startsWith("Changing the vocabulary\n")) ?? "";
-  return [...section.matchAll(/^\d+\. \*\*([^*]+?)\.\*\* (.*)$/gm)].map((match) => ({ label: match[1], surfaceOnly: match[2].startsWith("For a new surface only,") }));
+  return [...section.matchAll(/^\d+\. \*\*([^*]+?)\.\*\* (.*)$/gm)].map((match) => ({ label: match[1] }));
 }
 
 // Two additions ADR 0010 allows within version 1: a new verb on an existing surface, and a new surface. Their ids are
@@ -77,6 +74,14 @@ function payloadName(type) {
   return type.payload_schema.slice("#/$defs/".length);
 }
 
+// `just vocab-sync` in a scratch copy. Its required-file list reads `git ls-files`, so the copy is a repository.
+async function syncCopies(directory) {
+  const git = ["-c", "user.name=walkthrough", "-c", "user.email=walkthrough@example.invalid"];
+  await run("git", [...git, "init", "--quiet"], { cwd: directory });
+  await run("git", [...git, "add", "--all"], { cwd: directory });
+  await run(process.execPath, ["scripts/vocab-sync.mjs"], { cwd: directory });
+}
+
 // One function per README step, keyed by the step's bold label.
 const STEPS = {
   Vocabulary(directory, addition) {
@@ -89,12 +94,6 @@ const STEPS = {
     editJson(directory, `${BASE}/event-types.json`, (vocabulary) => {
       vocabulary.$defs[payloadName(addition.type)] = addition.payload;
     });
-  },
-  Envelope(directory, addition) {
-    editJson(directory, `${BASE}/event-envelope.schema.json`, (schema) => insertAfter(schema.$defs.eventTypeId.enum, anchor(addition).id, addition.type.id));
-  },
-  "Impression surface"(directory, addition) {
-    editJson(directory, `${BASE}/impression.schema.json`, (schema) => schema.$defs.surfaceId.enum.push(addition.surface.id));
   },
   Fixture(directory, addition) {
     const name = `event-${addition.type.id.replace(/[._]/g, "-")}`;
@@ -124,16 +123,8 @@ const STEPS = {
         .replace(new RegExp(`(\\n  \\[${JSON.stringify(lastPayloadBefore)}, \\{ required: [^\\n]*\\n)`), (line) => line + payloadLine),
     );
   },
-  "Reviewed digests"(directory) {
-    editText(directory, "taxonomy/vocabularies.sha256", (text) =>
-      text.replace(/^[0-9a-f]{64}( {2}(taxonomy\/events\/v1\/[^\n]+))$/gm, (_, rest, path) => `${sha256(readFileSync(join(directory, path)))}${rest}`),
-    );
-  },
-  "Promotion record"(directory) {
-    editText(directory, README, (text) => text.replaceAll(readPromotionRecord(text), sha256(readFileSync(join(directory, BASE, "event-types.json")))));
-  },
-  async "Contract manifest"(directory) {
-    await run(process.execPath, ["scripts/contract-manifests.mjs", "--write"], { cwd: directory });
+  async "Generated copies"(directory) {
+    await syncCopies(directory);
   },
   Changelog(directory, addition) {
     const contract = sha256(readFileSync(join(directory, BASE, "contract.sha256")));
@@ -145,20 +136,7 @@ const STEPS = {
       return rows.join("\n");
     });
   },
-  "ADR record"(directory, addition) {
-    editText(directory, ADR, (text) => text.replace(/(\n### 20[^\n]*\n(?:(?!\n### )[\s\S])*?\n```\n(?:[a-z_]+\.[a-z_]+\n)+)```/, `$1${addition.type.id}\n\`\`\``));
-  },
-  async "Required files"(directory) {
-    const git = ["git", "-c", "user.name=walkthrough", "-c", "user.email=walkthrough@example.invalid"];
-    await run(git[0], [...git.slice(1), "init", "--quiet"], { cwd: directory });
-    await run(git[0], [...git.slice(1), "add", "--all"], { cwd: directory });
-    await run(process.execPath, ["scripts/sync-required-files.mjs"], { cwd: directory });
-  },
 };
-
-function applies(step, addition) {
-  return !step.surfaceOnly || addition.surface !== null;
-}
 
 // A copy of the working tree as it stands, uncommitted edits included, without history or build output. The file list
 // comes from git (tracked plus untracked, minus everything ignored, including .git/info/exclude and a global ignore
@@ -233,7 +211,7 @@ async function walk(addition, omit) {
   const directory = scratchCopy();
   try {
     for (const step of readmeSteps()) {
-      if (step.label === omit || !applies(step, addition)) continue;
+      if (step.label === omit) continue;
       await STEPS[step.label](directory, addition);
     }
     return await gate(directory, { full: omit === null });
@@ -253,11 +231,36 @@ test("the walkthrough's additions are new to the vocabulary", () => {
 test("the README's steps for a new event type are the steps this walkthrough applies", () => {
   const labels = readmeSteps().map((step) => step.label);
   assert.deepEqual(labels, Object.keys(STEPS), `${README} "Changing the vocabulary" and ${THIS_FILE} must list the same steps in the same order`);
-  assert.deepEqual(
-    readmeSteps().filter((step) => step.surfaceOnly).map((step) => step.label),
-    ["Impression surface"],
-    "only the impression surface enumeration is a new-surface-only step",
-  );
+});
+
+test("a new event type takes four hand-edited files; the sync writes every other changed file", async () => {
+  const directory = scratchCopy();
+  try {
+    const snapshot = () => Object.fromEntries(execFileSync("git", ["ls-files", "-z", "--cached", "--others"], { cwd: directory, encoding: "utf8" }).split("\0").filter(Boolean).map((path) => [path, sha256(readFileSync(join(directory, path)))]));
+    await syncCopies(directory);
+    const start = snapshot();
+    const byHand = new Set();
+    const bySync = new Set();
+    let before = start;
+    for (const { label } of readmeSteps()) {
+      await STEPS[label](directory, NEW_SURFACE);
+      const after = snapshot();
+      for (const path of Object.keys(after)) if (after[path] !== before[path]) (label === "Generated copies" ? bySync : byHand).add(path);
+      before = after;
+    }
+    assert.deepEqual([...byHand].sort(), ["CHANGELOG.md", "scripts/vocabulary-golden.test.mjs", `${BASE}/event-types.json`, `${BASE}/fixtures/event-walkthrough-opened.json`].sort());
+    assert.deepEqual([...bySync].sort(), [
+      "docs/adr/0010-first-party-events-consent-and-deletion.md",
+      "scripts/required-files.txt",
+      README,
+      `${BASE}/contract.sha256`,
+      `${BASE}/event-envelope.schema.json`,
+      `${BASE}/impression.schema.json`,
+      "taxonomy/vocabularies.sha256",
+    ].sort());
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });
 
 for (const addition of [NEW_VERB, NEW_SURFACE]) {
@@ -270,16 +273,15 @@ for (const addition of [NEW_VERB, NEW_SURFACE]) {
 test("leaving out any one README step fails the gate", { concurrency: 4 }, async (t) => {
   const walks = [];
   for (const step of readmeSteps()) {
-    // The surface-only step is exercised by the new-surface walk; every other step by both walks.
-    for (const addition of [NEW_VERB, NEW_SURFACE].filter((candidate) => applies(step, candidate))) {
+    for (const addition of [NEW_VERB, NEW_SURFACE]) {
       walks.push(
         t.test(`${addition.type.id} without "${step.label}"`, async () => {
           const result = await walk(addition, step.label);
           assert.equal(result.passed, false, `${addition.type.id} passed the gate without the README step "${step.label}", so the step is not needed or not checked`);
-          // The README says which part of the gate catches a missing step: the golden tables for the golden table and
-          // the ADR record, the required-file list for the required files, `just events` for every other step.
-          const expected = { "Golden table": "the golden tables", "ADR record": "the golden tables", "Required files": "the required-file list" }[step.label] ?? "just events";
-          assert.equal(result.failed, expected, result.output);
+          // The README says which part of the gate catches a missing step: the golden tables for the golden table,
+          // `just events` for every other step. A missing sync names the recipe that does it.
+          assert.equal(result.failed, step.label === "Golden table" ? "the golden tables" : "just events", result.output);
+          if (step.label === "Generated copies") assert.match(result.output, /just vocab-sync/);
         }),
       );
     }

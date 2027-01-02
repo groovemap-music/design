@@ -3,7 +3,8 @@
 // The vendored v1 vocabularies are a byte-for-byte contract: consumers pin a reviewed digest of each one. This module
 // holds the reviewed digest of every vendored vocabulary and schema (taxonomy/vocabularies.sha256) against the bytes
 // on disk and against the promotion record each vocabulary's README states, so that re-routing a value, loosening a
-// schema, or editing a recorded digest cannot pass the gate without a deliberate, reviewed second edit.
+// schema, or editing a recorded digest cannot pass the gate unnoticed. `just vocab-sync` writes those digests; the
+// deliberate, reviewed second edits are the golden tables and the CHANGELOG.md line.
 
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
@@ -118,7 +119,7 @@ export function validateVocabularyDigests(inputs, names = VENDORED_VOCABULARIES.
       } else if (actual === undefined) {
         errors.push(`${path} is missing`);
       } else if (actual !== reviewed) {
-        errors.push(`${path} differs from its reviewed digest in ${VOCABULARY_MANIFEST} (reviewed ${reviewed}, found ${actual}); review the change, then record the new digest there and in ${family.readme}`);
+        errors.push(`${path} differs from its reviewed digest in ${VOCABULARY_MANIFEST} (reviewed ${reviewed}, found ${actual}); review the change, then run \`just vocab-sync\``);
       }
     }
     const vocabularyPath = files[0];
