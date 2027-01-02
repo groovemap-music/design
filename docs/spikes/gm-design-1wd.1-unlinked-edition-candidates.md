@@ -1,5 +1,7 @@
 # Spike: deterministic edition candidates on newly linked releases
 
+Code: removed from this tree; read it at [`docs/spikes/gm-design-1wd.1/` in commit `36db27b`](https://github.com/groovemap-music/design/tree/36db27b72efa0685086f24a7561fff39b3710d28/docs/spikes/gm-design-1wd.1).
+
 Status: **DEFER**. The four-day holdout is too small to settle ADR 0014 section 6.
 Re-run the harness on the `20260919` to `20261014` split with the Discogs `20261001`
 pool.  

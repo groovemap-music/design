@@ -1,5 +1,7 @@
 # Spike: MusicBrainz tags onto the Discogs genre/style tree
 
+Code: removed from this tree; read it at [`docs/spikes/mb-tag-mapping/` in commit `36db27b`](https://github.com/groovemap-music/design/tree/36db27b72efa0685086f24a7561fff39b3710d28/docs/spikes/mb-tag-mapping).
+
 Bead `gm-musicbrainz-graph-enricher-569`. Status on 2026-11-10: **complete. Recommendation:
 GO, with one change to the planned design.** Every question (Q1 to Q7) is measured. The
 accuracy figures are graded against an answer key the operator reviewed in full.

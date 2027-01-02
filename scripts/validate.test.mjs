@@ -311,7 +311,7 @@ test("design's catalog entry matches the repository's tracked file types and tax
 test("tracked file languages follow the extension, the rendered type of a template, and known names", () => {
   assert.equal(trackedFileLanguage("brand/templates/banner.svg.tmpl"), "SVG");
   assert.equal(trackedFileLanguage("scripts/validate.mjs"), "JavaScript");
-  assert.equal(trackedFileLanguage("docs/spikes/gm-design-chw.1/Dockerfile"), "Dockerfile");
+  assert.equal(trackedFileLanguage("services/api/Dockerfile"), "Dockerfile");
   assert.equal(trackedFileLanguage("Justfile"), "Just");
   assert.equal(trackedFileLanguage(".mise.toml"), "TOML");
   assert.equal(trackedFileLanguage("brand/assets/site.webmanifest"), "JSON");
@@ -1288,12 +1288,14 @@ test("the documentation index fails when an ADR, a spike, or a top-level row goe
     readme: "# T\n\n## What lives here\n\n| Path | Owns |\n| --- | --- |\n| [`docs/`](docs/README.md) | x |\n| [`taxonomy/media/`](taxonomy/media/README.md) | y |\n\n## Next\n\n| `scripts/` | not in the section |\n",
     adrFiles: ["0001-a.md", "0002-b.md"],
     spikeDirectories: ["gm-design-aaaa", "gm-design-bbbb"],
+    spikeReports: ["gm-design-aaaa-report.md"],
     topLevelDirectories: ["docs", "taxonomy"],
   };
   assert.deepEqual(validateDocumentationIndex(input), []);
   assert.match(validateDocumentationIndex({ ...input, docsReadme: input.docsReadme.replace(/- \[ADR 2\].*\n/, "") }).join("\n"), /does not link docs\/adr\/0002-b\.md/);
   assert.match(validateDocumentationIndex({ ...input, docsReadme: "prose naming adr/0001-a.md only" }).join("\n"), /does not link docs\/adr\/0001-a\.md/);
   assert.match(validateDocumentationIndex({ ...input, spikeDirectories: [...input.spikeDirectories, "gm-design-cccc"] }).join("\n"), /does not link docs\/spikes\/gm-design-cccc\//);
+  assert.match(validateDocumentationIndex({ ...input, spikeReports: [...input.spikeReports, "gm-design-dddd-report.md"] }).join("\n"), /does not link docs\/spikes\/gm-design-dddd-report\.md/);
   assert.match(validateDocumentationIndex({ ...input, topLevelDirectories: [...input.topLevelDirectories, "scripts"] }).join("\n"), /no row for scripts\//);
   assert.match(validateDocumentationIndex({ ...input, readme: "# T\n" }).join("\n"), /no 'What lives here' section/);
 });

@@ -1,5 +1,7 @@
 # Harness for spike gm-design-loj9
 
+The code this page describes was removed from this tree; read or run it at [`docs/spikes/gm-design-loj9/` in commit `36db27b`](https://github.com/groovemap-music/design/tree/36db27b72efa0685086f24a7561fff39b3710d28/docs/spikes/gm-design-loj9). Only the results data stays here.
+
 This is throwaway code for
 [Identity history for concept D's ledger, without edition candidates](../gm-design-loj9-strata-ledger.md).
 It is not a product package, and no GrooveMap service depends on it.

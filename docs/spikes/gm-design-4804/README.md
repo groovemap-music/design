@@ -1,5 +1,7 @@
 # Harness for spike gm-design-4804
 
+The code this page describes was removed from this tree; read or run it at [`docs/spikes/gm-design-4804/` in commit `36db27b`](https://github.com/groovemap-music/design/tree/36db27b72efa0685086f24a7561fff39b3710d28/docs/spikes/gm-design-4804). Only the results data stays here.
+
 This is throwaway code for
 [Genre and style lifecycles and taste projections for Strata concepts B and C](../gm-design-4804-strata-atlas.md).
 It is not a product package, and no GrooveMap service depends on it. The committed

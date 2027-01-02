@@ -1,5 +1,7 @@
 # Spike: concept A's strata renderer at catalog scale
 
+Code: removed from this tree; read it at [`docs/spikes/gm-design-on0x/` in commit `36db27b`](https://github.com/groovemap-music/design/tree/36db27b72efa0685086f24a7561fff39b3710d28/docs/spikes/gm-design-on0x).
+
 Status: **GO on a 3D WebGL renderer for concept A.** The maintainer chose it after walking
 the three collector tasks in the harness on 2026-10-23. The GO is conditional on the
 Recommendation: the instanced renderer, the per-view budget with the footprint check and both

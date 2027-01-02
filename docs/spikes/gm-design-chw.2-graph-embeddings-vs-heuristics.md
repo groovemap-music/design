@@ -1,5 +1,7 @@
 # Graph embeddings vs the heuristics-2026-09 baseline spike
 
+Code: removed from this tree; read it at [`docs/spikes/gm-design-chw.2/` in commit `36db27b`](https://github.com/groovemap-music/design/tree/36db27b72efa0685086f24a7561fff39b3710d28/docs/spikes/gm-design-chw.2).
+
 Status: GO on the acceptance gate as written, recommending FastRP and not Node2Vec. Read
 the caveats before acting on it.  
 Evidence date: 2026-09-24  
@@ -7,7 +9,7 @@ Spike: `gm-design-chw.2`
 Epic: `gm-design-chw`  
 Decision: `gm-design-chw.4`
 
-Dependency remediation (2026-12-14): the executable harness now uses meteorjson and the
+Dependency remediation (2026-12-14): the executable harness moved to meteorjson and the
 patched shared runtime at `a8131445`. Its media/credit vocabulary and fixtures are
 [byte-identical to the recorded baseline](gm-design-chw.2/runtime-vocabulary-baseline.json).
 The measurements and license inventory below remain historical. See the

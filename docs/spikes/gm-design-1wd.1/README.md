@@ -1,5 +1,7 @@
 # Harness for spike gm-design-1wd.1
 
+The code this page describes was removed from this tree; read or run it at [`docs/spikes/gm-design-1wd.1/` in commit `36db27b`](https://github.com/groovemap-music/design/tree/36db27b72efa0685086f24a7561fff39b3710d28/docs/spikes/gm-design-1wd.1). Only the results data stays here.
+
 This is throwaway code for
 [Deterministic edition candidates on newly linked releases](../gm-design-1wd.1-unlinked-edition-candidates.md).
 It is not a product package, and no GrooveMap service depends on it. It re-runs the

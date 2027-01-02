@@ -1,5 +1,7 @@
 # Harness for spike gm-design-chw.2
 
+The code this page describes was removed from this tree; read or run it at [`docs/spikes/gm-design-chw.2/` in commit `36db27b`](https://github.com/groovemap-music/design/tree/36db27b72efa0685086f24a7561fff39b3710d28/docs/spikes/gm-design-chw.2). Only the results data stays here.
+
 This is throwaway code for
 [graph embeddings vs heuristics-2026-09](../gm-design-chw.2-graph-embeddings-vs-heuristics.md).
 It is not a product package. The only committed outputs are the aggregate metrics in

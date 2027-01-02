@@ -1,5 +1,7 @@
 # pgvector footprint on a shared PostgreSQL 19 instance
 
+Code: removed from this tree; read it at [`docs/spikes/gm-design-chw.1/` in commit `36db27b`](https://github.com/groovemap-music/design/tree/36db27b72efa0685086f24a7561fff39b3710d28/docs/spikes/gm-design-chw.1).
+
 Status: NO-GO at current prod settings, for every scope measured
 Evidence date: 2026-09-23 / 2026-09-24
 Spike: `gm-design-chw.1`
